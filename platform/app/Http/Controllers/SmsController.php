@@ -2,34 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Agent;
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Models\SmsAccount;
 use App\Models\SmsLog;
 use App\Services\SmsFailed;
 use App\Services\SmsSender;
 use App\Support\Phone;
+use App\Support\SmsForm;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
+/** The Onfon Media account of the platform, and the optional one of each shop. */
 class SmsController extends Controller
 {
-    public function show(SmsSender $sms)
-    {
-        $today = SmsLog::where('created_at', '>=', now('Africa/Nairobi')->startOfDay()->utc())->toBase()->selectRaw('status, count(*) total')->groupBy('status')->pluck('total', 'status');
+    public function __construct(private SmsSender $sms) {}
 
+    public function show()
+    {
         return view('admin.sms', [
-            'ready' => $sms->ready(),
-            'balance' => cache()->remember('sms.balance', 60, fn () => $sms->balance()),
-            'today' => $today,
+            'ready' => $this->sms->ready(),
+            'account' => config('services.onfon'),
+            'balance' => $this->sms->balance(),
+            'today' => $this->today(null),
             'notices' => Setting::read('sms_agent_notices') === '1',
             'receiptsBy' => Setting::read('receipts_by'),
-            'logs' => SmsLog::latest('id')->paginate(25),
+            'shops' => SmsAccount::count(),
+            'logs' => SmsLog::whereNull('agent_id')->latest('id')->paginate(25),
         ]);
     }
 
     public function settings(Request $request)
     {
-        $data = $request->validate(['receipts_by' => ['required', 'in:phone,shanfix,none']]);
+        $data = $request->validate(['receipts_by' => ['required', 'in:phone,platform,none']]);
         $data['sms_agent_notices'] = $request->boolean('sms_agent_notices') ? '1' : '0';
         foreach ($data as $name => $value) {
             Setting::updateOrCreate(['name' => $name], ['value' => $value]);
@@ -39,49 +47,100 @@ class SmsController extends Controller
         return back()->with('status', 'SMS settings saved.');
     }
 
-    /** Connects or changes the Shanfix account. The saved key is never shown again. */
-    public function account(Request $request, SmsSender $sms)
+    /** Connects or changes our account. The saved keys are never shown again. */
+    public function account(Request $request)
     {
-        $data = $request->validate([
-            'url' => ['required', Rule::in(SmsSender::PLATFORMS)],
-            'client_id' => ['required', 'string', 'max:200'],
-            'api_key' => [config('services.shanfix.key') ? 'nullable' : 'required', 'string', 'max:200'],
-            'sender' => ['required', 'string', 'max:11'],
-            'test_phone' => ['required', 'string', 'max:20'],
-        ]);
-        if (! $phone = Phone::normalize($data['test_phone'])) {
-            return back()->withErrors(['test_phone' => 'Enter a Kenyan mobile number, such as 0712 345 678.'])->withInput($request->except('api_key'));
+        $account = SmsForm::read($request, config('services.onfon'));
+        $phone = $this->number($request, 'test_phone');
+        if ($problem = $this->sms->connect($account, $phone)) {
+            return back()->withErrors(['api_key' => "$problem Nothing was changed."])->withInput($request->except(SmsForm::SECRETS));
         }
-        // A saved key belongs to one platform and must never be sent to the other.
-        if (empty($data['api_key']) && $data['url'] !== config('services.shanfix.url')) {
-            return back()->withErrors(['api_key' => 'Enter the API key of that platform.'])->withInput($request->except('api_key'));
-        }
-
-        $problem = $sms->connect(['url' => $data['url'], 'client_id' => trim($data['client_id']), 'key' => trim($data['api_key'] ?? '') ?: config('services.shanfix.key'), 'sender' => trim($data['sender'])], $phone);
-        if ($problem) {
-            return back()->withErrors(['api_key' => "$problem Nothing was changed."])->withInput($request->except('api_key'));
-        }
-        AuditLog::record('sms.account', null, ['platform' => $data['url'], 'sender' => trim($data['sender']), 'new key' => empty($data['api_key']) ? 'no' : 'yes']);
+        AuditLog::record('sms.account', null, ['client ID' => $account['client_id'], 'sender' => $account['sender'], 'new keys' => $request->filled('api_key') || $request->filled('access_key') ? 'yes' : 'no']);
 
         return back()->with('status', 'Connected and saved. Check that the test message arrives on '.Phone::display($phone).'.');
     }
 
-    public function test(Request $request, SmsSender $sms)
+    public function test(Request $request)
     {
-        $phone = Phone::normalize($request->input('phone'));
-        if (! $phone) {
-            return back()->withErrors(['phone' => 'Enter a Kenyan mobile number, such as 0712 345 678.'])->withInput();
-        }
-
+        $phone = $this->number($request, 'phone');
         try {
-            $sms->send($phone, 'Bingwa Pap test message. Your SMS system is working.', 'test', real: true);
+            $this->sms->test($phone);
         } catch (SmsFailed $e) {
             return back()->withErrors(['phone' => 'Not sent. '.$e->getMessage()])->withInput();
-        } finally {
-            cache()->forget('sms.balance');
         }
         AuditLog::record('sms.test');
 
-        return back()->with('status', 'Shanfix SMS accepted the message. Check that it arrives on '.Phone::display($phone).'.');
+        return back()->with('status', 'Onfon accepted the message. Check that it arrives on '.Phone::display($phone).'.');
+    }
+
+    public function shop(Request $request)
+    {
+        $agent = $this->agent($request);
+        $keys = $agent->sms?->keys();
+
+        return view('agent.sms', [
+            'agent' => $agent,
+            'saved' => $agent->sms,
+            'account' => $keys,
+            'balance' => $keys ? $this->sms->balance($agent->sms) : null,
+            'today' => $this->today($agent->id),
+            'unsent' => $keys ? $agent->sms->lastProblem() : null,
+            'receiptsBy' => Setting::read('receipts_by'),
+            'logs' => SmsLog::where('agent_id', $agent->id)->latest('id')->limit(10)->get(),
+        ]);
+    }
+
+    public function saveShop(Request $request)
+    {
+        $agent = $this->agent($request);
+        $account = SmsForm::read($request, $agent->sms?->keys());
+        $phone = $this->number($request, 'test_phone');
+        $new = new SmsAccount(['agent_id' => $agent->id, 'client_id' => $account['client_id'], 'api_key' => $account['key'], 'access_key' => $account['access_key'] ?: null, 'sender' => $account['sender']]);
+        $problem = $new->onfon()->flaw();
+        if (! $problem) {
+            try {
+                $this->sms->test($phone, $new);
+            } catch (SmsFailed $e) {
+                $problem = $e->getMessage();
+            }
+        }
+        if ($problem) {
+            return back()->withErrors(['api_key' => "$problem Nothing was changed."])->withInput($request->except(SmsForm::SECRETS));
+        }
+
+        // Replaced, not updated: an update has to open the old keys first, and those may be unreadable.
+        DB::transaction(function () use ($agent, $new) {
+            Agent::whereKey($agent->id)->lockForUpdate()->first();
+            $agent->sms()->delete();
+            $new->save();
+        });
+        AuditLog::record('shop.sms', $agent, ['client ID' => $account['client_id'], 'sender' => $account['sender'], 'new keys' => $request->filled('api_key') || $request->filled('access_key') ? 'yes' : 'no']);
+
+        return back()->with('status', 'Connected. From now on your customers get their receipts from '.$account['sender'].'. Check that the test message arrives on '.Phone::display($phone).'.');
+    }
+
+    public function removeShop(Request $request)
+    {
+        $agent = $this->agent($request);
+        $agent->sms()->delete();
+        AuditLog::record('shop.sms_removed', $agent);
+
+        return back()->with('status', 'Your Onfon account is disconnected and its keys are deleted.');
+    }
+
+    private function agent(Request $request): Agent
+    {
+        return $request->user()->agent()->firstOrFail();
+    }
+
+    private function number(Request $request, string $field): string
+    {
+        return Phone::normalize(is_string($input = $request->input($field)) ? $input : null) ?? throw ValidationException::withMessages([$field => 'Enter a Kenyan mobile number, such as 0712 345 678.']);
+    }
+
+    /** @return Collection<string, int> how many texts were sent and failed today */
+    private function today(?int $agent): Collection
+    {
+        return SmsLog::where('agent_id', $agent)->where('created_at', '>=', now('Africa/Nairobi')->startOfDay()->utc())->toBase()->selectRaw('status, count(*) total')->groupBy('status')->pluck('total', 'status');
     }
 }

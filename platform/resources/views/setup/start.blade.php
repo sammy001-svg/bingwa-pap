@@ -2,7 +2,7 @@
 @section('title', 'Start')
 @section('content')
 <h1>Welcome. Let us set up Bingwa Pap</h1>
-<p class="lead">Have these ready: a new, empty database from cPanel, and your Shanfix SMS client ID, API key and sender ID.</p>
+<p class="lead">Have these ready: a new, empty database from cPanel, and your Onfon Media client ID, API key and sender ID.</p>
 @include('partials.messages')
 <h2>This server</h2>
 <ul class="list checks">

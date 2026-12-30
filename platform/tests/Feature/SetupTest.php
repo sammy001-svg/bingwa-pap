@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
-use App\Models\SmsLog;
 use App\Models\User;
 use App\Support\EnvFile;
 use App\Support\Setup;
+use Closure;
 use Dotenv\Dotenv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
@@ -17,12 +17,13 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Process\Process;
+use Tests\FakesOnfon;
 use Tests\TestCase;
 
 /** The installer, in a folder of its own that has no settings file yet. */
 class SetupTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesOnfon, RefreshDatabase;
 
     private const PASSWORD = 'mango river seven boats';
 
@@ -36,7 +37,7 @@ class SetupTest extends TestCase
         $this->app->useEnvironmentPath($this->folder);
         URL::forceRootUrl('https://sell.example.co.ke');
         URL::forceScheme('https');
-        $this->answer('{"success":true,"sms_units":"120","message_id":7}');
+        $this->answer();
     }
 
     protected function tearDown(): void
@@ -46,11 +47,11 @@ class SetupTest extends TestCase
         parent::tearDown();
     }
 
-    private function answer(string $json): void
+    private function answer(?Closure $send = null): void
     {
         Http::swap(new Factory);
         Http::preventStrayRequests();
-        Http::fake(['shanfixtechnology.com/*' => Http::response($json)]);
+        $this->onfon($send);
     }
 
     private function code(): string
@@ -79,14 +80,12 @@ class SetupTest extends TestCase
     /** @param  array<string, string>  $change */
     private function sms(array $change = []): TestResponse
     {
-        return $this->post('/setup/sms', $change + ['url' => 'https://shanfixtechnology.com', 'client_id' => 'client-1', 'api_key' => 'secret-key-9', 'sender' => 'BingwaPap']);
+        return $this->post('/setup/sms', $change + ['client_id' => 'client-1', 'api_key' => 'secret/key+9=', 'access_key' => 'access-key-9', 'sender' => 'BingwaPap']);
     }
 
     private function texted(): string
     {
-        $message = Http::recorded(fn ($request) => str_ends_with($request->url(), 'sendsms.php'))->last()[0]['message'];
-
-        return preg_match('/\b\d{6}\b/', $message, $code) ? $code[0] : '';
+        return preg_match('/\b\d{6}\b/', array_last($this->sentTexts())['text'], $code) ? $code[0] : '';
     }
 
     public function test_a_new_site_only_shows_the_installer(): void
@@ -181,21 +180,22 @@ class SetupTest extends TestCase
         $this->database()->assertRedirect('/setup')->assertSessionHasNoErrors();
         $this->get('/setup')->assertSee('Your admin sign-in');
         $this->admin()->assertSessionHasNoErrors();
-        $this->get('/setup')->assertSee('Connect Shanfix SMS')->assertSee('0712 345 678');
+        $this->get('/setup')->assertSee('Connect Onfon Media SMS')->assertSee('0712 345 678');
         $this->sms()->assertSessionHasNoErrors();
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), 'sendsms.php') && $request['to'] === '254712345678' && $request['sender_id'] === 'BingwaPap' && $request->header('X-Api-Key') === ['secret-key-9']);
-        $this->get('/setup')->assertSee('Check your phone')->assertSee('sell.example.co.ke')->assertDontSee('secret-key-9');
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/SendBulkSMS') && $request['ClientId'] === 'client-1' && $request['ApiKey'] === 'secret/key+9=' && $request->header('AccessKey') === ['access-key-9']);
+        $this->assertSame(['254712345678', 'BingwaPap'], [$this->sentTexts()[0]['to'], $this->sentTexts()[0]['sender']]);
+        $this->get('/setup')->assertSee('Check your phone')->assertSee('sell.example.co.ke')->assertDontSee('secret/key');
 
         $right = $this->texted();
         $this->from('/setup')->post('/setup/finish', ['code' => $right === '000000' ? '111111' : '000000'])->assertSessionHasErrors('code');
         $this->assertSame(0, User::count());
         $this->assertFileDoesNotExist($this->folder.'/.env');
 
-        $this->post('/setup/finish', ['code' => $right])->assertOk()->assertSee('Your site is live')->assertSee('schedule:run')->assertDontSee('secret-key-9');
+        $this->post('/setup/finish', ['code' => $right])->assertOk()->assertSee('Your site is live')->assertSee('schedule:run')->assertDontSee('secret/key');
 
         $env = Dotenv::parse(file_get_contents($this->folder.'/.env'));
         $this->assertSame(['production', 'false', 'https://sell.example.co.ke', 'true'], [$env['APP_ENV'], $env['APP_DEBUG'], $env['APP_URL'], $env['SESSION_SECURE_COOKIE']]);
-        $this->assertSame(['client-1', 'secret-key-9', 'BingwaPap'], [$env['SHANFIX_SMS_CLIENT_ID'], $env['SHANFIX_SMS_KEY'], $env['SHANFIX_SMS_SENDER']]);
+        $this->assertSame(['client-1', 'secret/key+9=', 'access-key-9', 'BingwaPap'], [$env['ONFON_SMS_CLIENT_ID'], $env['ONFON_SMS_API_KEY'], $env['ONFON_SMS_ACCESS_KEY'], $env['ONFON_SMS_SENDER']]);
         $this->assertSame(config('database.connections.mysql.password'), $env['DB_PASSWORD']);
         $this->assertSame(32, strlen(base64_decode(substr($env['APP_KEY'], 7))));
         $this->assertFileDoesNotExist($this->folder.'/SETUP-CODE.php');
@@ -207,8 +207,8 @@ class SetupTest extends TestCase
 
         // The first sign-in, with the account that was just connected
         $this->travel(1)->hours();
-        config(['services.shanfix' => ['url' => 'https://shanfixtechnology.com', 'client_id' => 'client-1', 'key' => 'secret-key-9', 'sender' => 'BingwaPap', 'daily_limit' => 100]]);
-        $this->answer('{"success":true,"sms_units":"118","message_id":8}');
+        $this->connected();
+        $this->answer();
         $this->post('/login', ['phone' => '0712345678', 'password' => self::PASSWORD])->assertRedirect('/login/code');
         defer()->invoke();
         $this->post('/login/code', ['code' => $this->texted()])->assertRedirect('/control');
@@ -220,26 +220,30 @@ class SetupTest extends TestCase
         $this->start();
         $this->database();
         $this->admin();
-        $this->answer('{"success":false,"error":"Invalid API key"}');
-        $this->sms()->assertRedirect('/setup?step=sms')->assertSessionHasErrors(['api_key' => 'Shanfix SMS said: Invalid API key.'])->assertSessionMissing('_old_input.api_key');
-        $this->get('/setup')->assertSee('Connect Shanfix SMS')->assertSee('client-1');
-        $this->assertSame(0, SmsLog::count());
+        $this->answer(fn () => self::stranger());
+        $this->sms()->assertRedirect('/setup?step=sms')->assertSessionHasErrors(['api_key' => 'Onfon does not accept this client ID, API key or access key.'])->assertSessionMissing('_old_input.api_key')->assertSessionMissing('_old_input.access_key');
+        $this->get('/setup')->assertSee('Connect Onfon Media SMS')->assertSee('client-1');
 
         // Typing it wrong a few times does not lock the owner out.
         for ($i = 0; $i < 4; $i++) {
             $this->sms();
         }
-        $this->answer('{"success":true,"sms_units":"120","message_id":7}');
+        $this->answer();
         $this->sms()->assertSessionHasNoErrors();
         $this->get('/setup')->assertSee('Check your phone');
 
         // Another number needs its own code, and the saved key can stay.
         $this->admin('0110 222 333');
-        $this->get('/setup')->assertSee('Connect Shanfix SMS')->assertSee('Leave empty to keep it');
-        $this->sms(['api_key' => ''])->assertSessionHasNoErrors();
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), 'sendsms.php') && $request['to'] === '254110222333' && $request->header('X-Api-Key') === ['secret-key-9']);
-        $this->sms(['api_key' => '', 'url' => 'https://sms.shanfixtechnology.com'])->assertSessionHasErrors('api_key');
-        $this->post('/setup/again')->assertSessionHasNoErrors()->assertSessionHas('status');
+        $this->get('/setup')->assertSee('Connect Onfon Media SMS')->assertSee('Leave empty to keep it');
+        $this->sms(['api_key' => '', 'access_key' => ''])->assertSessionHasNoErrors();
+        Http::assertSent(fn ($request) => $request['MessageParameters'][0]['Number'] === '254110222333' && $request['ApiKey'] === 'secret/key+9=' && $request->header('AccessKey') === ['access-key-9']);
+        $this->sms(['api_key' => '', 'client_id' => 'client-2'])->assertSessionHasErrors('api_key');
+        for ($i = 0; $i < 3; $i++) {
+            $this->post('/setup/again')->assertSessionHasNoErrors()->assertSessionHas('status');
+        }
+        $this->travel(1)->minutes();
+        // Four codes really left, and that is the limit.
+        $this->post('/setup/again')->assertSessionHasErrors('phone');
     }
 
     public function test_a_database_in_use_is_left_alone(): void

@@ -61,7 +61,7 @@ We use our own name, logo, wording and code.
 | 5 | Supervised test on a real Bingwa line with small real payments | Needs stage 4 |
 | 6 | Pap Relay app, for a Paybill phone that is not the selling phone | |
 | 7 | Agent billing: a set number of tokens per delivered order, taken from a daily stock we generate, bought by M-Pesa prompt and added automatically, or paid by hand and approved by our team. Shops connect their own M-Pesa too, so customers can buy on the shop page with a prompt | Done on this computer with sample prices; real prices and Safaricom Daraja keys needed |
-| 8 | cPanel staging, SMS for sign-in codes, backups, security review | Prepared and rehearsed on this computer: upload file, installer in the browser, SMS connection, nightly backups, `bingwa:check`. Codes go through our own Shanfix SMS. Needs cPanel and a Shanfix SMS key. See `docs/CPANEL.md` |
+| 8 | cPanel staging, SMS for sign-in codes, backups, security review | Prepared and rehearsed on this computer: upload file, installer in the browser, SMS connection, nightly backups, `bingwa:check`. Codes go through Onfon Media SMS, and a shop can connect its own Onfon account for receipts. Needs cPanel and an Onfon account. See `docs/CPANEL.md` |
 | 9 | Pilot with a few agents, then launch | |
 
 ## 6. Needed from the owner

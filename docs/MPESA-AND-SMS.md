@@ -4,10 +4,14 @@ Do this on your **final** website address, not on a test address. Never send key
 
 ## 1. SMS (needed before anyone can sign in)
 
-1. In Shanfix SMS: make an account for Bingwa Pap, add units, get the sender ID approved, and make an API key.
-2. On a new site, the installer asks for them. Later, change them in the control room, under **SMS**
-3. The installer sends a real code to your phone and goes on only when you type it. So you know that the first sign-in will work. In the control room, **SMS** shows the units left and every message.
-4. On the same page, choose who sends customer receipts. The start setting is **Shanfix SMS (we pay)**: every delivered bundle uses one of your units, so include that in the token price. The other choices are the agent's phone, or no receipts.
+1. At Onfon Media: open an SMS account for Bingwa Pap, add credit and get a sender ID approved. Onfon gives you a client ID and an API key. Some accounts also get an access key; if yours has none, leave that field empty.
+2. On a new site, the installer asks for them. Later, change them in the control room, under **SMS**.
+3. The installer sends a real code to your phone and goes on only when you type it. So you know that the first sign-in will work. In the control room, **SMS** shows the credit left and every message.
+4. On the same page, choose who sends customer receipts. The start setting is **Sent from this account (we pay)**: every delivered bundle costs one SMS, so include that in the token price. The other choices are the agent's phone, or no receipts.
+
+**An agent can use their own Onfon account.** In the agent portal, under **SMS**, they enter their own client ID, API key and sender ID. From then on their customers' receipts show the shop's own sender ID and use the shop's credit, not yours. Sign-in codes and notices to agents always come from your account. If the agent disconnects, your setting counts again.
+
+Their keys are in the database, encrypted with `APP_KEY`, like the M-Pesa keys. If a shop's account runs out of credit, its receipts stop and the agent sees why. Bundles still go out.
 
 ## 2. Agents buy tokens by M-Pesa prompt
 

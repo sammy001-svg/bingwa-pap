@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Unguarded]
 class Setting extends Model
 {
-    public const DEFAULTS = ['welcome_tokens' => '20', 'company_pay_type' => 'paybill', 'company_pay_number' => null, 'sms_agent_notices' => '1', 'receipts_by' => 'shanfix',
+    public const DEFAULTS = ['welcome_tokens' => '20', 'company_pay_type' => 'paybill', 'company_pay_number' => null, 'sms_agent_notices' => '1', 'receipts_by' => 'platform',
         'tokens_per_order' => '1', 'token_price_cents' => null, 'token_target' => '0', 'token_auto' => '0', 'support_whatsapp' => null, 'support_phone' => null];
 
     protected $primaryKey = 'name';

@@ -6,24 +6,25 @@ use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\OtpService;
+use App\Services\SmsFailed;
 use App\Services\SmsSender;
 use App\Support\CronJob;
 use App\Support\EnvFile;
 use App\Support\Phone;
 use App\Support\Setup;
+use App\Support\SmsForm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
 
 /** The installer. It keeps the answers in an encrypted session, and only the last step makes the site live. */
 class SetupController extends Controller
 {
-    public const STEPS = ['start' => 'Start', 'database' => 'Database', 'admin' => 'Your sign-in', 'sms' => 'Shanfix SMS', 'confirm' => 'Confirm'];
+    public const STEPS = ['start' => 'Start', 'database' => 'Database', 'admin' => 'Your sign-in', 'sms' => 'Onfon SMS', 'confirm' => 'Confirm'];
 
     public function __construct(private SmsSender $sms, private OtpService $otp) {}
 
@@ -101,20 +102,12 @@ class SetupController extends Controller
         return redirect()->route('setup');
     }
 
-    /** Checks the Shanfix account by sending the code that the next step asks for. */
+    /** Checks the Onfon account by sending the code that the next step asks for. */
     public function sms(Request $request)
     {
-        // A saved key belongs to one platform and must never be sent to the other.
-        $saved = $request->session()->get('setup.sms');
-        $data = $request->validate([
-            'url' => ['required', Rule::in(SmsSender::PLATFORMS)],
-            'client_id' => ['required', 'string', 'max:200'],
-            'api_key' => [$saved && $saved['url'] === $request->input('url') ? 'nullable' : 'required', 'string', 'max:200'],
-            'sender' => ['required', 'string', 'max:11'],
-        ]);
-        $account = ['url' => $data['url'], 'client_id' => trim($data['client_id']), 'key' => trim($data['api_key'] ?? '') ?: $saved['key'], 'sender' => trim($data['sender'])];
+        $account = SmsForm::read($request, $request->session()->get('setup.sms'));
         if ($problem = $this->sendCode($request, $account)) {
-            return redirect()->route('setup', ['step' => 'sms'])->withErrors(['api_key' => $problem])->withInput($request->except('api_key'));
+            return redirect()->route('setup', ['step' => 'sms'])->withErrors(['api_key' => $problem])->withInput($request->except(SmsForm::SECRETS));
         }
 
         return redirect()->route('setup');
@@ -157,7 +150,7 @@ class SetupController extends Controller
                 EnvFile::create([
                     'APP_KEY' => Setup::secrets()['key'], 'APP_URL' => $url.'://'.$request->getHttpHost(), 'SESSION_SECURE_COOKIE' => $url === 'https' ? 'true' : 'false',
                     'DB_HOST' => $saved['database']['host'], 'DB_PORT' => $saved['database']['port'], 'DB_DATABASE' => $saved['database']['database'], 'DB_USERNAME' => $saved['database']['username'], 'DB_PASSWORD' => $saved['database']['password'],
-                    'SHANFIX_SMS_URL' => $saved['sms']['url'], 'SHANFIX_SMS_CLIENT_ID' => $saved['sms']['client_id'], 'SHANFIX_SMS_KEY' => $saved['sms']['key'], 'SHANFIX_SMS_SENDER' => $saved['sms']['sender'],
+                    'ONFON_SMS_CLIENT_ID' => $saved['sms']['client_id'], 'ONFON_SMS_API_KEY' => $saved['sms']['key'], 'ONFON_SMS_ACCESS_KEY' => $saved['sms']['access_key'], 'ONFON_SMS_SENDER' => $saved['sms']['sender'],
                 ]);
             });
         } catch (Throwable $e) {
@@ -218,14 +211,20 @@ class SetupController extends Controller
         return $request->isSecure() || $request->headers->get('X-Forwarded-Proto') === 'https' || in_array($request->getHost(), ['localhost', '127.0.0.1'], true);
     }
 
-    /** @param  ?array{url: string, client_id: string, key: string, sender: string}  $account */
+    /** @param  ?array{client_id: string, key: string, access_key: string, sender: string}  $account */
     private function sendCode(Request $request, ?array $account): ?string
     {
         $phone = $request->session()->get('setup.admin.phone');
         abort_unless($account && $phone, 404);
         $problem = $this->sms->check($account, function () use ($phone) {
             $this->otp->throttle($phone, 'setup');
-            $this->sms->send($phone, $this->otp->issue($phone, 'setup')[1], real: true);
+            try {
+                $this->sms->send($phone, $this->otp->issue($phone, 'setup')[1], real: true);
+            } catch (SmsFailed $e) {
+                // Mistyped keys must not make the owner wait.
+                $this->otp->uncount($phone, 'setup');
+                throw $e;
+            }
         });
         if (! $problem) {
             $request->session()->put(['setup.sms' => $account, 'setup.sent' => true]);

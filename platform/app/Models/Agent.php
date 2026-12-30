@@ -82,6 +82,12 @@ class Agent extends Model
         return $this->hasOne(MpesaAccount::class);
     }
 
+    /** The shop's own Onfon account for receipts, if it has connected one. */
+    public function sms(): HasOne
+    {
+        return $this->hasOne(SmsAccount::class);
+    }
+
     public function checkouts(): HasMany
     {
         return $this->hasMany(Checkout::class);
