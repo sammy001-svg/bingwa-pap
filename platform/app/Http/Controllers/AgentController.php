@@ -43,6 +43,7 @@ class AgentController extends Controller
             'recent' => $agent->orders()->with('payment', 'bundle')->latest('id')->limit(8)->get(),
             'devices' => $agent->devices()->whereNotNull('token_hash')->whereNull('revoked_at')->latest('last_seen_at')->limit(4)->get(),
             'left' => $agent->setupLeft(),
+            'unsent' => $agent->sms?->lastProblem(),
         ]);
     }
 

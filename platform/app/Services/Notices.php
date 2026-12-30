@@ -6,6 +6,7 @@ use App\Enums\AgentStatus;
 use App\Models\Agent;
 use App\Models\Device;
 use App\Models\Setting;
+use App\Models\SmsAccount;
 use App\Models\TokenPurchase;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -64,9 +65,10 @@ class Notices
             : "Bingwa Pap: we could not find payment $purchase->receipt. Check the M-Pesa code and send it again.");
     }
 
-    public function receipt(string $phone, string $text): void
+    /** From the shop's own account, or from ours when there is none. */
+    public function receipt(string $phone, string $text, ?SmsAccount $shop = null): void
     {
-        $this->later($phone, $text, 'receipt');
+        $this->later($phone, $text, 'receipt', $shop);
     }
 
     private function toAgent(Agent $agent, ?string $text): void
@@ -76,8 +78,8 @@ class Notices
         }
     }
 
-    private function later(string $phone, string $text, string $kind): void
+    private function later(string $phone, string $text, string $kind, ?SmsAccount $shop = null): void
     {
-        DB::afterCommit(fn () => defer(fn () => rescue(fn () => $this->sms->send($phone, $text, $kind)))->always());
+        DB::afterCommit(fn () => defer(fn () => rescue(fn () => $this->sms->send($phone, $text, $kind, shop: $shop)))->always());
     }
 }

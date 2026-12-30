@@ -39,6 +39,13 @@ class OtpService
         RateLimiter::hit($key, 900);
     }
 
+    /** Takes back one count, for a code that never left. Only for the installer: anywhere else it would show who has an account. */
+    public function uncount(string $phone, string $purpose): void
+    {
+        RateLimiter::decrement("otp:$purpose:$phone", 900);
+        RateLimiter::decrement('otp-from:'.request()->ip(), 3600);
+    }
+
     /** Quiet sends after the page has loaded and hides failures, so neither time nor errors reveal who has an account. */
     public function send(string $phone, string $purpose, bool $quiet = false): void
     {

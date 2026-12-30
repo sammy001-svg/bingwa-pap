@@ -11,6 +11,7 @@ use App\Services\ShopCheckout;
 use App\Support\EnvFile;
 use App\Support\Phone;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Where M-Pesa keys are entered: ours by the admin, and each shop's own by its agent. A saved key is never shown again. */
 class MpesaController extends Controller
@@ -137,7 +138,12 @@ class MpesaController extends Controller
 
             return back()->withErrors(['consumer_key' => "$problem Nothing was changed."])->withInput($request->except(self::SECRETS));
         }
-        MpesaAccount::updateOrCreate(['agent_id' => $agent->id], ['pay_type' => $agent->pay_type, 'pay_number' => $agent->pay_number, 'shortcode' => $shortcode] + $new);
+        // Replaced, not updated: an update has to open the old keys first, and those may be unreadable.
+        DB::transaction(function () use ($agent, $shortcode, $new) {
+            Agent::whereKey($agent->id)->lockForUpdate()->first();
+            $agent->mpesa()->delete();
+            MpesaAccount::create(['agent_id' => $agent->id, 'pay_type' => $agent->pay_type, 'pay_number' => $agent->pay_number, 'shortcode' => $shortcode] + $new);
+        });
         $mpesa->forget();
         AuditLog::record('shop.mpesa', $agent, ['number' => $agent->pay_number, 'prompts' => $new['passkey'] ? 'yes' : 'no', 'new keys' => $keys ? 'yes' : 'no']);
 

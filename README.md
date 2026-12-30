@@ -11,7 +11,7 @@ Sells Safaricom Bingwa Sokoni bundles by itself. A customer pays the agent's Pay
 
 ## Put it online
 
-Run `MAKE-WEBSITE-UPLOAD.bat`, then follow [docs/CPANEL.md](docs/CPANEL.md). An installer in the browser sets up the database, the admin account and Shanfix SMS.
+Run `MAKE-WEBSITE-UPLOAD.bat`, then follow [docs/CPANEL.md](docs/CPANEL.md). An installer in the browser sets up the database, the admin account and Onfon Media SMS.
 
 ## Work on it
 

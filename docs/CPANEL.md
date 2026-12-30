@@ -5,7 +5,7 @@ The site installs itself. You upload one zip, open your address, and fill in fiv
 ## Before you start
 
 - Ask your host: "Do I have PHP 8.4, and can cron jobs run every minute?" You need both.
-- Sign-in codes go through Shanfix SMS. Open an SMS account there for Bingwa Pap, add units, get a sender ID approved, and issue an API key. **Nobody can sign in without it**, not even you. Keep the low balance alert on.
+- Sign-in codes go through **Onfon Media**. Open an SMS account there for Bingwa Pap, add credit and get a sender ID approved. Ask them for your **client ID**, **API key** and, if they use one for your account, an **access key**. **Nobody can sign in without it**, not even you, so never let the credit run out.
 - Run `MAKE-WEBSITE-UPLOAD.bat`. It makes `builds/bingwa-pap-website.zip`. The file holds no passwords or practice data.
 
 ## 1. Put the files on the server
@@ -39,7 +39,7 @@ Open `https://` and your address. The installer comes up by itself.
 | 1. Start | It checks the server. In File Manager, open the site's folder (`bingwapap` or `public_html`), click `SETUP-CODE.php`, press **View**, and copy the code. It proves the server is yours |
 | 2. Database | Type the database name, user and password exactly as cPanel shows them. The tables are made for you |
 | 3. Your sign-in | Your name, your phone number and a password of 12 characters or more |
-| 4. Shanfix SMS | Platform, client ID, API key and sender ID. It sends a real code to your phone |
+| 4. Onfon SMS | Client ID, API key, access key (if you got one) and sender ID. It sends a real code to your phone |
 | 5. Confirm | Type the code from the SMS. The site goes live |
 
 Then sign in with your phone number and password. Your first sign-in code comes by SMS, through the account you just connected.
@@ -68,7 +68,9 @@ The installer closes for good at the end. Until then no page of the site is open
 | The padlock is missing | Run AutoSSL, then open the address with `https://` |
 | Private files: anyone could read the passwords | Set the document root to the folder `public`, or ask your host to allow `.htaccess` files |
 | The user name or password is wrong | cPanel puts your account name in front, such as `myname_bingwa`. Copy the whole name |
-| Shanfix SMS said: … | The words come from Shanfix. Check the platform, key, sender ID and units |
+| Onfon does not accept this client ID, API key or access key | Copy all of them again. If you left the access key empty, ask Onfon whether your account has one |
+| Onfon has not approved this sender ID | Type it exactly as approved, with the same capitals. If it is right, ask Onfon |
+| The Onfon account has no credit left | Top it up, then try again |
 | No code arrives | Check the number on page 3 and that the sender ID is approved, then press **Send a new code** |
 | A white page or "500" | Look at the newest file in `storage/logs`, or in **Errors** in cPanel |
 
@@ -93,6 +95,8 @@ This part needs **Terminal** in cPanel.
 4. Run `php artisan migrate --force`, `php artisan optimize`, then `php artisan up`. Delete the zip.
 
 After changing `.env` by hand, run `php artisan optimize` again.
+
+If the site was installed when it still used Shanfix SMS, also run `php artisan bingwa:sms-setup` after step 4. Nobody can sign in until Onfon is connected.
 
 ## Without the installer
 

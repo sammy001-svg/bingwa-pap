@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Agent;
-use App\Models\AuditLog;
 use App\Models\Device;
 use App\Models\SmsLog;
 use App\Models\TokenBatch;
@@ -13,19 +12,16 @@ use App\Models\TokenPurchase;
 use App\Models\User;
 use App\Services\FinanceStats;
 use App\Services\OrderService;
-use App\Services\SmsSender;
 use App\Services\TokenService;
 use App\Services\TokenStock;
 use Database\Seeders\DatabaseSeeder;
-use Dotenv\Dotenv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
+use Tests\FakesOnfon;
 use Tests\TestCase;
 
 class FinanceTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesOnfon, RefreshDatabase;
 
     private Agent $shop;
 
@@ -143,13 +139,12 @@ class FinanceTest extends TestCase
 
     public function test_agent_is_told_and_gets_a_receipt(): void
     {
-        config(['services.shanfix' => ['url' => 'https://sms.test', 'client_id' => 'c', 'key' => 'k', 'sender' => 'BingwaPap', 'daily_limit' => 100]]);
-        Http::fake(['sms.test/*' => Http::response('{"success":true,"message_id":1}')]);
+        $this->connected();
+        $this->onfon();
         $p = $this->sold(200, 180, 'RECEIPT001');
         // The text leaves after the page has loaded.
         $this->actingAs($this->shop->user)->get('/agent/tokens')->assertSee('200 tokens added');
-        Http::assertSent(fn ($r) => $r['to'] === $this->shop->user->phone && $r['message'] === 'Bingwa Pap: you bought 200 tokens for KES 180, M-Pesa RECEIPT001. Your balance is 220 tokens. Thank you.');
-        Http::assertSentCount(1);
+        $this->assertSame([['to' => $this->shop->user->phone, 'text' => 'Bingwa Pap: you bought 200 tokens for KES 180, M-Pesa RECEIPT001. Your balance is 220 tokens. Thank you.', 'sender' => 'BingwaPap']], $this->sentTexts());
 
         $this->get("/agent/tokens/receipt/$p->id")->assertOk()->assertSee($p->number())->assertSee('RECEIPT001')->assertSee('KES 180');
         $this->get("/control/finance/receipt/$p->id")->assertForbidden();
@@ -185,43 +180,5 @@ class FinanceTest extends TestCase
         $this->assertSame(3, substr_count(trim($csv), "\n") + 1);
         $this->assertStringContainsString('MONDAY0001', $csv);
         $this->assertStringNotContainsString('UNPAID0001', $csv);
-    }
-
-    public function test_sms_account_is_saved_only_after_a_real_message_was_accepted(): void
-    {
-        $file = storage_path('framework/testing/.env.account');
-        File::ensureDirectoryExists(dirname($file));
-        file_put_contents($file, "APP_NAME=x\n");
-        $this->app->useEnvironmentPath(dirname($file))->loadEnvironmentFrom(basename($file));
-        config(['services.shanfix' => ['url' => SmsSender::PLATFORMS[0], 'client_id' => null, 'key' => null, 'sender' => null, 'daily_limit' => 100]]);
-        Http::fake([
-            '*/balance.php' => Http::sequence()->push('{"success":false,"error":"Invalid credentials"}', 401)->push('{"success":true,"sms_units":40}')->push('{"success":true,"sms_units":40}')->push('{"success":true,"sms_units":39}'),
-            '*/sendsms.php' => Http::sequence()->push('{"success":false,"error":"Sender ID is not approved"}', 400)->push('{"success":true,"message_id":7}')->push('{"success":true,"message_id":8}'),
-        ]);
-        $form = ['url' => SmsSender::PLATFORMS[0], 'client_id' => 'cid_1', 'api_key' => 'sk_live_abc', 'sender' => 'BingwaPap', 'test_phone' => '0712345678'];
-        $save = fn (array $change = []) => $this->from('/control/sms')->post('/control/sms/account', $change + $form);
-
-        $this->as(Role::Finance);
-        $save()->assertForbidden();
-        $this->as(Role::Admin);
-        $save(['url' => 'https://evil.test'])->assertSessionHasErrors('url');
-        $save(['api_key' => "a\"\nAPP_KEY=x"])->assertSessionHasErrors('api_key');
-        $save(['test_phone' => '123'])->assertSessionHasErrors('test_phone');
-        Http::assertNothingSent();
-        $save()->assertSessionHasErrors(['api_key' => 'Shanfix SMS said: Invalid credentials. Nothing was changed.'])->assertSessionMissing('_old_input.api_key');
-        $save()->assertSessionHasErrors(['api_key' => 'Shanfix SMS said: Sender ID is not approved. Nothing was changed.']);
-        $this->assertSame("APP_NAME=x\n", file_get_contents($file));
-        $this->assertNull(config('services.shanfix.key'));
-
-        $save()->assertSessionHasNoErrors();
-        $this->assertSame(['sk_live_abc', 'BingwaPap'], [Dotenv::parse(file_get_contents($file))['SHANFIX_SMS_KEY'], Dotenv::parse(file_get_contents($file))['SHANFIX_SMS_SENDER']]);
-        $this->get('/control/sms')->assertOk()->assertSee('Connected')->assertDontSee('sk_live_abc');
-        $this->assertStringNotContainsString('sk_live', AuditLog::all()->toJson());
-
-        // Changing only the sender keeps the key, but a saved key is never sent to the other platform.
-        $save(['api_key' => '', 'url' => SmsSender::PLATFORMS[1]])->assertSessionHasErrors('api_key');
-        $save(['api_key' => '', 'sender' => 'PAP'])->assertSessionHasNoErrors();
-        $this->assertSame(['sk_live_abc', 'PAP'], [Dotenv::parse(file_get_contents($file))['SHANFIX_SMS_KEY'], Dotenv::parse(file_get_contents($file))['SHANFIX_SMS_SENDER']]);
-        unlink($file);
     }
 }

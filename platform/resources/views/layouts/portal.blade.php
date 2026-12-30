@@ -4,7 +4,7 @@ $me = auth()->user();
 $shop = $me->role === Role::Agent ? $me->agent : null;
 $menu = $shop
     ? ['' => ['agent.dashboard' => ['Dashboard', 'home'], 'agent.orders' => ['Orders', 'orders'], 'agent.customers' => ['Customers', 'users']],
-       'Your shop' => ['agent.offers' => ['Prices', 'tag'], 'agent.poster' => ['Poster', 'image'], 'agent.phones' => ['Phones', 'phone'], 'agent.tokens' => ['Tokens', 'coin'], 'agent.mpesa' => ['M-Pesa', 'card'], 'agent.settings' => ['Shop settings', 'shop']]]
+       'Your shop' => ['agent.offers' => ['Prices', 'tag'], 'agent.poster' => ['Poster', 'image'], 'agent.phones' => ['Phones', 'phone'], 'agent.tokens' => ['Tokens', 'coin'], 'agent.mpesa' => ['M-Pesa', 'card'], 'agent.sms' => ['SMS', 'chat'], 'agent.settings' => ['Shop settings', 'shop']]]
     : ['' => ['admin.dashboard' => ['Overview', 'home'], 'admin.orders' => ['Orders', 'orders'], 'admin.agents' => ['Agents', 'users']]
         + ($me->role === Role::Support ? [] : ['admin.tokens' => ['Tokens', 'coin'], 'admin.finance' => ['Finance', 'money']])]
        + ($me->role === Role::Admin ? ['Settings' => ['admin.bundles' => ['Bundles', 'box'], 'admin.mpesa' => ['M-Pesa', 'card'], 'admin.sms' => ['SMS', 'chat'], 'admin.website' => ['Website', 'globe'], 'admin.cron' => ['Cron job', 'clock'], 'admin.audit' => ['Audit log', 'list']]] : []);

@@ -9,23 +9,17 @@ use App\Models\SmsLog;
 use App\Models\User;
 use App\Services\BackupService;
 use App\Services\OrderService;
-use App\Services\SmsFailed;
 use App\Services\SmsSender;
 use Database\Seeders\DatabaseSeeder;
-use Dotenv\Dotenv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Tests\FakesOnfon;
 use Tests\TestCase;
 
 class LiveSiteTest extends TestCase
 {
-    use RefreshDatabase;
-
-    private function provider(array $extra = []): void
-    {
-        config(['services.shanfix' => $extra + ['url' => 'https://sms.test', 'client_id' => 'client', 'key' => 'secret', 'sender' => 'BingwaPap', 'daily_limit' => 100]]);
-    }
+    use FakesOnfon, RefreshDatabase;
 
     private function live(): void
     {
@@ -33,41 +27,11 @@ class LiveSiteTest extends TestCase
         $this->withSession(['_token' => 't']);
     }
 
-    private const YES = '{"success":true,"message_id":12345,"units_charged":1,"remaining_units":"99.00"}';
-
-    public function test_sms_request_is_what_shanfix_expects_and_the_words_are_not_kept(): void
-    {
-        $this->provider();
-        Http::fake(['sms.test/*' => Http::response(self::YES)]);
-        app(SmsSender::class)->send('254712345678', 'Code 123456');
-        Http::assertSent(fn ($r) => $r->url() === 'https://sms.test/api/v1/sendsms.php' && $r->isJson() && $r->hasHeader('X-Client-Id', 'client') && $r->hasHeader('X-Api-Key', 'secret')
-            && $r->data() === ['to' => '254712345678', 'sender_id' => 'BingwaPap', 'message' => 'Code 123456']);
-        $this->assertDatabaseHas('sms_logs', ['phone' => '254712345678', 'kind' => 'code', 'status' => 'sent', 'provider_id' => 12345]);
-        $this->assertStringNotContainsString('Code', SmsLog::sole()->toJson());
-    }
-
-    public function test_refusals_and_limits_count_as_failures_and_notices_cannot_block_codes(): void
-    {
-        $this->provider(['daily_limit' => 2]);
-        Http::fake(['sms.test/*' => Http::sequence()->push('{"success":false,"error":"Not enough SMS units: this needs 1 and the account holds 0."}', 400)->push('<html>', 200)->whenEmpty(Http::response(self::YES))]);
-        foreach (['Not enough SMS units', 'unexpected answer', 'daily SMS limit'] as $why) {
-            try {
-                app(SmsSender::class)->send('254712345678', 'x', 'notice');
-                $this->fail('Should not have been accepted.');
-            } catch (SmsFailed $e) {
-                $this->assertStringContainsString($why, $e->getMessage());
-            }
-        }
-        app(SmsSender::class)->send('254712345678', 'x');
-        Http::assertSentCount(3);
-        $this->assertSame(3, SmsLog::where('status', 'failed')->count());
-    }
-
     public function test_a_developers_computer_sends_nothing_unless_a_real_test_is_asked_for(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $this->provider();
-        Http::fake(['sms.test/api/v1/balance.php' => Http::response('{"success":true,"sms_units":250,"currency":"KES"}'), 'sms.test/*' => Http::response(self::YES)]);
+        $this->connected();
+        $this->onfon();
         $this->app->detectEnvironment(fn () => 'local');
         app(SmsSender::class)->send('254712345678', 'x');
         Http::assertNothingSent();
@@ -75,14 +39,14 @@ class LiveSiteTest extends TestCase
         $this->withSession(['_token' => 't'])->actingAs(User::where('role', 'admin')->firstOrFail());
         $this->post('/control/sms/test', ['_token' => 't', 'phone' => '0712345678'])->assertSessionHas('status');
         Http::assertSentCount(1);
-        $this->get('/control/sms')->assertSee('250')->assertSee('0712 *** 678')->assertDontSee('secret');
+        $this->get('/control/sms')->assertSee('KES 1,234.56')->assertSee('0712 *** 678')->assertDontSee('secret-key');
     }
 
     public function test_agents_are_told_once_and_a_failed_text_undoes_nothing(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $this->provider();
-        Http::fake(['sms.test/*' => Http::response('', 500)]);
+        $this->connected();
+        $this->onfon(fn () => Http::response('', 500));
         $agent = Agent::where('status', 'pending')->firstOrFail();
         $admin = User::where('role', 'admin')->firstOrFail();
         $this->actingAs($admin)->patch("/control/agents/$agent->id", ['status' => 'approved'])->assertSessionHasNoErrors();
@@ -95,11 +59,11 @@ class LiveSiteTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_receipt_is_sent_by_the_phone_or_by_shanfix_but_never_both(): void
+    public function test_receipt_is_sent_by_the_phone_or_by_us_but_never_both(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $this->provider();
-        Http::fake(['sms.test/*' => Http::response(self::YES)]);
+        $this->connected();
+        $this->onfon();
         $shop = Agent::where('shop_name', 'Amani Airtime')->firstOrFail();
         $shop->forceFill(['selling_on' => true, 'tokens' => 10])->save();
         $device = (new Device(['name' => 'One']))->forceFill(['agent_id' => $shop->id, 'token_hash' => hash('sha256', 'token')]);
@@ -115,26 +79,11 @@ class LiveSiteTest extends TestCase
         Setting::updateOrCreate(['name' => 'receipts_by'], ['value' => 'phone']);
         $this->assertSame('254712345678', $sell('RECEIPT001')->json('receipt_sms.to'));
         $this->assertSame(['notice'], SmsLog::pluck('kind')->all()); // the 9 tokens left warning
-        Setting::updateOrCreate(['name' => 'receipts_by'], ['value' => 'shanfix']);
+        Setting::updateOrCreate(['name' => 'receipts_by'], ['value' => 'platform']);
         $this->assertNull($sell('RECEIPT002')->json('receipt_sms'));
-        Http::assertSent(fn ($r) => $r['to'] === '254712345678' && str_contains($r['message'], 'RECEIPT002'));
-        Http::assertSentCount(2);
-    }
-
-    public function test_setup_saves_only_a_key_that_works(): void
-    {
-        $file = storage_path('framework/testing/.env.setup');
-        File::ensureDirectoryExists(dirname($file));
-        file_put_contents($file, "APP_NAME=x\nSHANFIX_SMS_KEY=\n");
-        $this->app->useEnvironmentPath(dirname($file))->loadEnvironmentFrom(basename($file));
-        Http::fake(['shanfixtechnology.com/*' => Http::sequence()->push('{"success":false,"error":"Unauthorized: Invalid credentials"}', 401)->push('{"success":true,"sms_units":40}')]);
-        $run = fn () => $this->artisan('bingwa:sms-setup')->expectsChoice('Which platform holds the account?', SmsSender::PLATFORMS[0], SmsSender::PLATFORMS)
-            ->expectsQuestion('Client ID', 'cid_1')->expectsQuestion('API key (nothing shows while you type or paste)', 'sk_live_abc')->expectsQuestion('Sender ID, exactly as approved', 'BingwaPap');
-        $run()->expectsOutputToContain('Invalid credentials')->assertFailed()->run();
-        $this->assertStringNotContainsString('sk_live', file_get_contents($file));
-        $run()->expectsOutputToContain('40 units')->assertSuccessful()->run();
-        $this->assertSame('sk_live_abc', Dotenv::parse(file_get_contents($file))['SHANFIX_SMS_KEY']);
-        unlink($file);
+        $this->assertCount(2, $this->sentTexts());
+        $this->assertSame('254712345678', $this->sentTexts()[1]['to']);
+        $this->assertStringContainsString('RECEIPT002', $this->sentTexts()[1]['text']);
     }
 
     public function test_live_site_never_shows_codes_and_explains_a_failed_sms(): void
@@ -143,16 +92,16 @@ class LiveSiteTest extends TestCase
         $form = ['_token' => 't', 'type' => 'customer', 'name' => 'T', 'phone' => '0712345678', 'password' => 'password-123', 'password_confirmation' => 'password-123'];
         $this->post('/register', $form)->assertSessionHasErrors(['phone' => 'We could not send your code just now. Please try again in a few minutes.'])->assertSessionMissing('dev_code');
 
-        $this->provider();
-        Http::fake(['sms.test/*' => Http::response(self::YES)]);
+        $this->connected();
+        $this->onfon();
         $this->post('/register', $form)->assertRedirect('/register/code')->assertSessionMissing('dev_code');
     }
 
     public function test_password_reset_looks_the_same_with_or_without_an_account_when_sms_fails(): void
     {
         User::factory()->create(['phone' => '254712345678', 'name' => 'T']);
-        $this->provider();
-        Http::fake(['sms.test/*' => Http::response('', 500)]);
+        $this->connected();
+        $this->onfon(fn () => Http::response('', 500));
         $this->live();
         foreach (['0712345678', '0712345679'] as $phone) {
             $this->post('/password', ['_token' => 't', 'phone' => $phone])->assertRedirect('/password/new')->assertSessionHasNoErrors();

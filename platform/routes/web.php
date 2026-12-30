@@ -79,6 +79,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/mpesa/test', 'triedShop')->middleware('throttle:60,1,mpesatried');
         });
         Route::post('/mpesa/direct', [DirectPaymentController::class, 'connect'])->middleware('throttle:5,1,direct')->name('direct');
+        Route::controller(SmsController::class)->group(function () {
+            Route::get('/sms', 'shop')->name('sms');
+            Route::post('/sms', 'saveShop')->middleware('throttle:10,1,smsaccount');
+            Route::delete('/sms', 'removeShop');
+        });
         Route::get('/orders', 'orders')->name('orders');
         Route::get('/orders/export', 'export')->middleware('throttle:10,1,export')->name('orders.export');
         Route::get('/customers', 'customers')->name('customers');

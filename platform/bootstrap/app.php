@@ -29,7 +29,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->role->homeRoute()));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['api_key', 'consumer_key', 'consumer_secret', 'passkey']);
+        $exceptions->dontFlash(['api_key', 'access_key', 'consumer_key', 'consumer_secret', 'passkey']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

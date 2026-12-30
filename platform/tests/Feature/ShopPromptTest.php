@@ -335,6 +335,8 @@ class ShopPromptTest extends TestCase
         $this->get('/agent/mpesa')->assertOk()->assertSee('must be entered again');
         $this->buy()->assertNotFound();
         $this->assertSame(0, $this->sent);
+        $this->post('/agent/mpesa', self::KEYS)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertTrue(app(MpesaPush::class)->for($this->shop->fresh())->ready());
     }
 
     public function test_an_agent_saves_only_keys_that_work_and_they_are_never_shown(): void

@@ -10,19 +10,19 @@ use App\Services\OrderService;
 use App\Support\CronJob;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
+use Tests\FakesOnfon;
 use Tests\TestCase;
 
 class CronTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesOnfon, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
-        config(['services.shanfix' => ['url' => 'https://sms.test', 'client_id' => 'c', 'key' => 'k', 'sender' => 'BingwaPap', 'daily_limit' => 100]]);
-        Http::fake(['sms.test/*' => Http::response('{"success":true,"message_id":1,"units_charged":1,"remaining_units":"99"}')]);
+        $this->connected();
+        $this->onfon();
     }
 
     private function staff(string $role): User
@@ -107,7 +107,10 @@ class CronTest extends TestCase
         $this->travel(30)->minutes();
         $this->cron();
         $this->assertSame(1, $this->texts());
-        Http::assertSent(fn ($r) => $r['to'] === $agent->user->phone && str_contains($r['message'], 'silent') && strlen($r['message']) <= 160);
+        $text = array_last($this->sentTexts());
+        $this->assertSame($agent->user->phone, $text['to']);
+        $this->assertStringContainsString('silent', $text['text']);
+        $this->assertLessThanOrEqual(160, strlen($text['text']));
 
         // It comes back and is lost again, which is a new problem.
         $this->postJson('/api/device/orders/next', [], ['Authorization' => 'Bearer one'])->assertOk();
@@ -132,7 +135,9 @@ class CronTest extends TestCase
             $this->cron();
         }
         $this->assertSame(1, $this->texts());
-        Http::assertSent(fn ($r) => str_contains($r['message'], 'because it is locked') && strlen($r['message']) <= 160);
+        $text = array_last($this->sentTexts())['text'];
+        $this->assertStringContainsString('because it is locked', $text);
+        $this->assertLessThanOrEqual(160, strlen($text));
         $this->actingAs($agent->user)->get('/agent')->assertSee('no phone is sending bundles')->assertSee('Locked');
         $this->get('/agent/phones')->assertSee('Remove its screen lock');
         $this->assertFalse(Device::able()->whereKey($phone->id)->exists());

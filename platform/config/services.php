@@ -44,13 +44,15 @@ return [
         'callback_base' => env('MPESA_CALLBACK_BASE'),
     ],
 
-    'shanfix' => [
-        'url' => env('SHANFIX_SMS_URL', 'https://shanfixtechnology.com'),
-        'client_id' => env('SHANFIX_SMS_CLIENT_ID'),
-        'key' => env('SHANFIX_SMS_KEY'),
-        'sender' => env('SHANFIX_SMS_SENDER'),
+    // Our own Onfon Media account. A shop can connect another one for its receipts; that one is in the database.
+    'onfon' => [
+        'client_id' => env('ONFON_SMS_CLIENT_ID'),
+        'key' => env('ONFON_SMS_API_KEY'),
+        // Empty when Onfon gave none. Then the API key is used in its place.
+        'access_key' => env('ONFON_SMS_ACCESS_KEY'),
+        'sender' => env('ONFON_SMS_SENDER'),
         // Codes may use this many a day, and all other texts the same again.
-        'daily_limit' => (int) env('SHANFIX_SMS_DAILY_LIMIT', 1000),
+        'daily_limit' => (int) env('ONFON_SMS_DAILY_LIMIT', 1000),
     ],
 
     'slack' => [

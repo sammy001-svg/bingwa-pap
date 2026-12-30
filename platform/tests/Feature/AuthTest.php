@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\OtpCode;
+use App\Models\SmsAccount;
 use App\Models\User;
 use App\Services\OtpService;
 use App\Services\SmsSender;
@@ -24,7 +25,7 @@ class AuthTest extends TestCase
         {
             public ?string $code = null;
 
-            public function send(string $phone, string $message, string $kind = 'code', bool $real = false): void
+            public function send(string $phone, string $message, string $kind = 'code', bool $real = false, ?SmsAccount $shop = null): void
             {
                 preg_match('/\d{6}/', $message, $m);
                 $this->code = $m[0];
