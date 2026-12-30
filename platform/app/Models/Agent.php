@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AgentStatus;
 use App\Services\TokenService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -66,9 +67,16 @@ class Agent extends Model
         return $this->tokens >= TokenService::perOrder();
     }
 
-    public function posterUrl(): string
+    /** The shop's public page. */
+    public function posterUrl(bool $absolute = true): string
     {
-        return route('shop', [$this->id, Str::slug($this->shop_name) ?: 'shop']);
+        return route('shop', [$this->id, Str::slug($this->shop_name) ?: 'shop'], $absolute);
+    }
+
+    /** Shops whose page is open to everybody. */
+    public function scopeFindable(Builder $query): void
+    {
+        $query->where('status', AgentStatus::Approved)->whereNotNull('pay_number')->whereHas('user', fn ($user) => $user->where('is_active', true));
     }
 
     public function user(): BelongsTo

@@ -19,14 +19,15 @@ if (-not (Test-Path "$jdk\bin\keytool.exe") -or -not $gradle -or -not (Test-Path
 
 $site = $env:PAP_SITE
 if (-not $site) {
-    $old = if (Test-Path $siteFile) { (Get-Content $siteFile -Raw).Trim() } else { '' }
-    $site = Read-Host $(if ($old) { "Website address (press Enter for $old)" } else { 'Website address, such as https://yourdomain' })
+    $old = if (Test-Path $siteFile) { (Get-Content $siteFile -Raw).Trim() } else { 'https://bingwapap.co.ke' }
+    $site = Read-Host "Website address (press Enter for $old)"
     if (-not $site) { $site = $old }
 }
 $site = $site.Trim().TrimEnd('/')
 if ($site -notmatch '^https://[a-z0-9.-]+\.[a-z]{2,}$') { Stop-Here 'The address must look like https://yourdomain. Nothing was made.' }
 
 $given = $env:PAP_KEY_PASS
+$good = '^[\x21-\x7e]{12,}$'
 try {
     if (Test-Path $key) {
         if (-not $given) { $env:PAP_KEY_PASS = Read-Secret 'Signing password' }
@@ -39,10 +40,15 @@ try {
         Write-Host "`nThis makes your signing key. It proves that every update really comes from you."
         Write-Host 'If you lose the key or its password, agents must remove the app and start again to get updates.' -ForegroundColor Yellow
         if (-not $given) {
-            $env:PAP_KEY_PASS = Read-Secret 'Choose a password of at least 12 letters and numbers (nothing shows)'
-            if ((Read-Secret 'Type it again') -cne $env:PAP_KEY_PASS) { Stop-Here 'The passwords are different. Nothing was made.' }
+            Write-Host "`nChoose a password for it and write it down first. It shows as stars while you type."
+            while ($true) {
+                $env:PAP_KEY_PASS = Read-Secret 'New password, at least 12 letters and numbers, no spaces'
+                if ($env:PAP_KEY_PASS -notmatch $good) { Write-Host 'Use at least 12 letters, numbers or signs, without spaces. Try again.' -ForegroundColor Yellow; continue }
+                if ((Read-Secret 'Type it again') -ceq $env:PAP_KEY_PASS) { break }
+                Write-Host 'The two passwords are different. Try again.' -ForegroundColor Yellow
+            }
         }
-        if ($env:PAP_KEY_PASS -notmatch '^[\x21-\x7e]{12,}$') { Stop-Here 'Use at least 12 letters, numbers or signs, without spaces. Nothing was made.' }
+        if ($env:PAP_KEY_PASS -notmatch $good) { Stop-Here 'Use at least 12 letters, numbers or signs, without spaces. Nothing was made.' }
         New-Item -ItemType Directory -Force $keyDir | Out-Null
         $ErrorActionPreference = 'Continue'
         & "$jdk\bin\keytool.exe" -genkeypair -keystore $key -storetype PKCS12 -storepass:env PAP_KEY_PASS -alias papseller -keyalg RSA -keysize 4096 -validity 12000 -dname 'CN=Bingwa Pap, C=KE' *> $null
@@ -74,12 +80,22 @@ try {
 
     $out = if ($env:PAP_OUT) { $env:PAP_OUT } else { "$root\platform\public\files" }
     Copy-Item $apk "$out\PapSeller.apk" -Force
+
+    # A zip that puts the app in the right folder by itself when it is extracted in the site's folder.
+    $zipFile = if ($env:PAP_OUT) { "$out\bingwa-pap-app.zip" } else { "$root\builds\bingwa-pap-app.zip" }
+    Remove-Item $zipFile -ErrorAction SilentlyContinue
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::Open($zipFile, 'Create')
+    try { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$out\PapSeller.apk", 'public/files/PapSeller.apk') } finally { $zip.Dispose() }
 } finally {
     if (-not $given) { Remove-Item Env:PAP_KEY_PASS -ErrorAction SilentlyContinue }
 }
 
-Write-Host "`nDone. The app is on the website's download page." -ForegroundColor Green
-Write-Host '1. Upload platform\public\files\PapSeller.apk to public/files on your site, with File Manager in cPanel.'
-Write-Host "2. Agents open $site/app on their selling phone."
+Write-Host "`nDone. The app is ready to go on your website:" -ForegroundColor Green
+Write-Host "   $zipFile"
+Write-Host "1. In cPanel's File Manager, open your site's folder, the one where you extracted the website. Upload this zip there, right-click it and choose Extract."
+Write-Host "2. Open $site/app. The Download button is there now."
 Write-Host "3. Copy this folder to a safe place, such as a USB stick you keep locked away:`n   $keyDir"
 Write-Host '   Write the password down and keep it somewhere else. Never send either to anyone.'
+# Shows the finished file, ready to drag into File Manager.
+if (-not $env:PAP_OUT) { Start-Process explorer.exe "/select,`"$zipFile`"" }

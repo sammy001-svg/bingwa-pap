@@ -18,6 +18,7 @@ $items = array_merge(...array_values($menu));
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>@yield('title') | Bingwa Pap</title>
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#07120D">
 <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800&display=swap">

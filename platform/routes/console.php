@@ -9,6 +9,7 @@ use App\Services\ShopCheckout;
 use App\Services\TokenCheckout;
 use App\Services\TokenStock;
 use App\Support\CronJob;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 // Plain calls instead of commands, because many shared hosts do not let PHP start other programs.
@@ -24,6 +25,9 @@ Schedule::call(fn (ShopCheckout $checkout) => $checkout->sweep())->everyMinute()
 Schedule::call(fn (PhoneWatch $watch) => $watch->run())->everyMinute()->name('watch-phones');
 
 Schedule::call(fn (TokenStock $stock) => $stock->morning())->everyMinute()->name('daily-tokens');
+
+// Reading saved copies of the settings and addresses is faster. They are gone after an update; see bootstrap/preflight.php.
+Schedule::call(fn () => Artisan::call('optimize'))->everyMinute()->when(fn () => app()->isProduction() && ! app()->routesAreCached())->name('finish-update');
 
 Schedule::call(fn (BackupService $backups) => $backups->run())->dailyAt('02:30')->timezone('Africa/Nairobi')->name('backup');
 Schedule::call(fn () => OtpCode::where('expires_at', '<', now()->subDay())->delete())->dailyAt('03:00')->timezone('Africa/Nairobi')->name('old-codes');

@@ -49,7 +49,7 @@ The installer closes for good at the end. Until then no page of the site is open
 ## 4. After the installer
 
 1. **Cron job:** the last page shows one line. In cPanel open **Cron Jobs**, choose **Once Per Minute**, paste it and press **Add New Cron Job**. Wait two minutes. In the control room, **Settings, Cron job** must say **Running**. Without it, payments whose answer got lost are never finished, nobody is told when a selling phone goes silent, and no backups are made.
-2. **Website:** save your WhatsApp and call numbers. Until then the public website shows no way to reach you.
+2. **Website:** save your WhatsApp and call numbers. Until then the public website shows no way to reach you. On the same page, follow **Tell Google about your pages**; see [Being found on Google](#being-found-on-google).
 3. **Bundles** and **Tokens:** enter what you sell and your token prices.
 4. **M-Pesa:** read [MPESA-AND-SMS.md](MPESA-AND-SMS.md), then connect prompts, so that agents can buy tokens and get them at once:
    - At developer.safaricom.co.ke, make an app with **M-Pesa Express** (also called Lipa na M-Pesa Online) and take it live for your Paybill or Till. Safaricom gives you a consumer key, a consumer secret and a passkey.
@@ -80,9 +80,23 @@ The installer closes for good at the end. Until then no page of the site is open
 - These files sit on the same server, so **download one every week** and keep it somewhere private. They hold customer names and numbers.
 - To restore: in **phpMyAdmin**, open the database, choose **Import** and pick the `.sql.gz` file. This replaces everything in that database. Practise once on a second, empty database.
 
+## Being found on Google
+
+The site already gives every public page a title, a description, a picture for shared links, one fixed address and facts in Google's own format. Private pages tell Google to stay away. You do three things, once:
+
+1. At search.google.com/search-console, add your website as **URL prefix** and choose **HTML tag**. Paste the tag in the control room, under **Website**, save, and press **Verify** at Google.
+2. In Search Console open **Sitemaps** and send `https://your-address/sitemap.xml`. New shops are added to it by themselves.
+3. To test a shared link, send it to yourself on WhatsApp. WhatsApp remembers links it has seen, so add `?1` at the end to see a fresh one.
+
+Google often needs days or weeks to list a new site, and nobody can promise a place in the results. What helps most: other websites and social pages that link to yours, and shops that share their own page.
+
+The title and description of the home page are changed under **Website**. The pictures are `public/img/share.png` (website), `share-app.png` (app page) and `share-shop.png` (shop pages); each is 1200 by 630 and must stay under 300 KB. If the site moves to another address, change the last line of `public/robots.txt`.
+
 ## Updating the site later
 
-This part needs **Terminal** in cPanel.
+**Without Terminal:** run `MAKE-WEBSITE-UPLOAD.bat` again, upload the new zip to the site's folder, extract it over the old files and delete it. The site sees that it is new and drops its saved copies of the old version. This is enough unless the update changes the database.
+
+**With a change to the database** you need **Terminal** in cPanel, or your host's help.
 
 1. Run `MAKE-WEBSITE-UPLOAD.bat` again and upload the new zip to the site's folder.
 2. In Terminal, go to that folder (`cd ~/bingwapap` or `cd ~/public_html`) and run:

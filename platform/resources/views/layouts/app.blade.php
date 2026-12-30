@@ -11,11 +11,14 @@ $sections = ['how' => 'How it works', 'features' => 'Features', 'faq' => 'Questi
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>@yield('title', 'Sell bundles automatically') | Bingwa Pap</title>
-@hasSection('about')<meta name="description" content="@yield('about')">
-<meta property="og:title" content="Bingwa Pap: @yield('title')"><meta property="og:description" content="@yield('about')"><meta property="og:type" content="website">@endif
+@isset($seo)@include('partials.seo')@else<title>@yield('title') | Bingwa Pap</title>
+<meta name="robots" content="noindex">@endisset
 
-<link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+<meta name="theme-color" content="#088045">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+<link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>

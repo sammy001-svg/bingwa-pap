@@ -1,10 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Create an account')
+{{-- Search engines should send people here to open a shop. The customer form has the same address without ?type=agent. --}}
+@if ($type === 'agent')@php($seo = ['title' => 'Become an agent: open your bundle shop', 'about' => 'Open your own bundle shop on Bingwa Pap. Add your Till or Paybill, pair your phone, set your prices and start selling data, minutes and SMS.', 'path' => route('register', ['type' => 'agent'], false), 'image' => 'share', 'alt' => 'Bingwa Pap: your Paybill sells bundles while you rest'])@endif
 @section('body', 'night')
 @section('content')
 @php($type = old('type', $type))
 <div class="band page"><form class="card st narrow" method="post" action="{{ route('register') }}">@csrf
-<h2>Create your account</h2>@include('partials.messages')
+<h1 class="h2">Create your account</h1>@include('partials.messages')
 <label>I want to<select name="type" id="type"><option value="customer" @selected($type === 'customer')>Buy bundles</option><option value="agent" @selected($type === 'agent')>Sell bundles as an agent</option></select></label>
 <label>Your name<input name="name" autocomplete="name" value="{{ old('name') }}" maxlength="100" required></label>
 <label>Phone number<input name="phone" inputmode="tel" autocomplete="tel" value="{{ old('phone') }}" placeholder="07XX XXX XXX" required></label>

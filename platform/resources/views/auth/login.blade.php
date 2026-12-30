@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Sign in')
+@php($seo = ['title' => 'Agent login', 'about' => 'Sign in to your Bingwa Pap shop to see orders, set bundle prices, make your poster, pair selling phones and buy tokens.', 'path' => route('login', absolute: false), 'image' => 'share', 'alt' => 'Bingwa Pap'])
 @section('body', 'night')
 @section('content')
 <div class="band page"><form class="card st narrow" method="post" action="{{ route('login') }}">@csrf
-<h2>Sign in</h2>@include('partials.messages')
+<h1 class="h2">Sign in</h1>@include('partials.messages')
 <label>Phone number<input name="phone" inputmode="tel" autocomplete="username" value="{{ old('phone') }}" required autofocus></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
 <button class="btn w">Sign in</button>

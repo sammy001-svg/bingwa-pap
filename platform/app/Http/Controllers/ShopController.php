@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AgentStatus;
 use App\Models\Agent;
 use App\Models\Checkout;
 use App\Services\MpesaPush;
@@ -88,6 +87,6 @@ class ShopController extends Controller
 
     private function findable(Agent $agent): void
     {
-        abort_unless($agent->status === AgentStatus::Approved && $agent->pay_number && $agent->user->is_active, 404);
+        abort_unless(Agent::findable()->whereKey($agent->id)->exists(), 404);
     }
 }

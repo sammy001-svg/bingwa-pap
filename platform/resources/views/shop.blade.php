@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @php($bill = $agent->pay_type === 'paybill')
-@section('title', $agent->shop_name)
+@php($seo = \App\Support\Seo::shop($agent, $offers))
 @section('content')
 <div class="band hero"><div class="in buying"><div class="st"><h1>{{ $agent->shop_name }}</h1>
 @if ($prompt)<p style="font-size:19px">Choose a bundle, enter your number, and pay on your own phone.</p></div><div class="st hand">@endif

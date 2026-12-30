@@ -6,7 +6,7 @@ $tokens = number_format($each).' '.Str::plural('token', $each);
 $foot = "Independent service. Not made by or affiliated with Safaricom. M-Pesa and Bingwa Sokoni are Safaricom names.";
 @endphp
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>How Bingwa Pap works</title>
+<html lang="en"><head><meta charset="utf-8"><title>How Bingwa Pap works: a guide for Bingwa Sokoni agents</title><meta name="description" content="How a payment to your Till or Paybill becomes a delivered bundle, and how to set up your shop."><meta name="author" content="Bingwa Pap">
 <style>
 @@font-face{font-family:Figtree;font-weight:400;src:url("{{ str_replace('\\', '/', resource_path('fonts/figtree-400.ttf')) }}") format("truetype")}
 @@font-face{font-family:Figtree;font-weight:700;src:url("{{ str_replace('\\', '/', resource_path('fonts/figtree-600.ttf')) }}") format("truetype")}

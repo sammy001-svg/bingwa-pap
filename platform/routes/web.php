@@ -18,6 +18,7 @@ use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WebsiteController::class, 'home'])->name('home');
+Route::get('/sitemap.xml', [WebsiteController::class, 'sitemap'])->middleware('throttle:30,1,sitemap')->name('sitemap');
 Route::get('/guide', [WebsiteController::class, 'guide'])->middleware('throttle:20,1,guide')->name('guide');
 // Short on purpose: agents type it on the phone they sell with.
 Route::view('/app', 'app')->name('app');
@@ -139,6 +140,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/sms/test', [SmsController::class, 'test'])->middleware('throttle:5,1,smstest')->name('sms.test');
             Route::get('/website', [WebsiteController::class, 'show'])->name('website');
             Route::post('/website', [WebsiteController::class, 'save']);
+            Route::post('/website/search', [WebsiteController::class, 'search'])->name('website.search');
             Route::get('/cron', [CronController::class, 'show'])->name('cron');
             Route::get('/audit', [AdminController::class, 'audit'])->name('audit');
         });
