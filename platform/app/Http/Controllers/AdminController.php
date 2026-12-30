@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\AgentStatus;
 use App\Enums\BundleKind;
 use App\Enums\OrderStatus;
+use App\Enums\Role;
 use App\Models\Agent;
 use App\Models\AuditLog;
 use App\Models\Bundle;
 use App\Models\Device;
 use App\Models\Order;
+use App\Models\SmsLog;
 use App\Models\TokenEntry;
 use App\Models\TokenPurchase;
 use App\Services\Notices;
@@ -33,6 +35,8 @@ class AdminController extends Controller
             'series' => $stats->series(),
             'shops' => $stats->topShops(),
             'income' => (int) TokenPurchase::where('status', 'approved')->where('reviewed_at', '>=', now('Africa/Nairobi')->startOfMonth()->utc())->sum('price_cents'),
+            // Somebody could not sign up or sign in, and nobody else would tell us.
+            'lostCodes' => $request->user()->role === Role::Admin ? SmsLog::whereNull('agent_id')->where('kind', 'code')->where('status', 'failed')->where('created_at', '>', now()->subDay())->latest('id')->get() : collect(),
             'pending' => Agent::with('user')->where('status', AgentStatus::Pending)->oldest()->limit(4)->get(),
             'pendingCount' => Agent::where('status', AgentStatus::Pending)->count(),
             'claims' => TokenPurchase::toCheck()->count(),

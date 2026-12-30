@@ -97,6 +97,8 @@ class OnfonTest extends TestCase
             ['Onfon does not accept this client ID, API key or access key.', Http::response(['ErrorCode' => '007', 'ErrorDescription' => 'Invalid API credentials', 'Data' => null])],
             ['The Onfon account has no credit left. Top it up.', self::refused('021', 'Insufficient credits')],
             ['Onfon has not approved this sender ID for the account.', self::refused(15, 'Invalid SenderId')],
+            ['Onfon does not accept this phone number.', self::refused('013', 'Invalid mobile numbers')],
+            ['Onfon does not accept this phone number.', self::refused(98, 'Invalid Mobile Number.')],
             ['Onfon said: Gateway is closed for cleaning.', self::refused(99, 'Gateway is closed for cleaning.')],
             ['Onfon gave an unexpected answer (HTTP 200).', Http::response('<html>')],
             ['Onfon gave an unexpected answer (HTTP 503).', Http::response('', 503)],
@@ -217,6 +219,31 @@ class OnfonTest extends TestCase
         $give = Http::response(['ErrorCode' => 401, 'ErrorDescription' => 'x', 'Data' => []], 401);
         $this->travel(2)->minutes();
         $this->get('/control/sms')->assertOk()->assertSee('We could not check your SMS account')->assertSee('Unknown');
+    }
+
+    public function test_a_refused_number_is_named_to_the_seller_and_shown_to_the_admin(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $this->actingAs($admin)->get('/control')->assertOk()->assertDontSee('could not be sent');
+        auth()->logout();
+
+        $this->connected();
+        $answer = self::refused('013', 'Invalid mobile numbers');
+        $this->onfon(function () use (&$answer) {
+            return $answer;
+        });
+        $form = ['type' => 'agent', 'name' => 'T', 'phone' => '+254 188 555 731', 'shop_name' => 'Duka', 'town' => 'Nairobi', 'password' => 'password-123', 'password_confirmation' => 'password-123'];
+        $this->from('/register')->followingRedirects()->post('/register', $form)->assertSee('We cannot send a code to 0188 555 731. Check every digit')->assertSee('value="0188 555 731"', false);
+
+        // A problem on our side is not blamed on the number.
+        $answer = self::refused('021', 'Insufficient credits');
+        $this->from('/register')->followingRedirects()->post('/register', ['phone' => '0712555731'] + $form)->assertSee('We could not send your code just now')->assertDontSee('Check every digit');
+
+        $this->actingAs($admin)->get('/control')->assertOk()->assertSee('2 sign-in codes could not be sent')->assertSee('0712 *** 731')->assertSee('has no credit left');
+        $this->actingAs(User::where('role', 'agent')->firstOrFail())->get('/agent')->assertDontSee('could not be sent');
+        $this->travel(25)->hours();
+        $this->actingAs($admin->fresh())->get('/control')->assertOk()->assertDontSee('could not be sent');
     }
 
     public function test_a_shop_sends_its_receipts_from_its_own_account(): void

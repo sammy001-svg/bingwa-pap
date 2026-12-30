@@ -67,7 +67,7 @@ class Onfon
             throw new SmsFailed('Onfon could not be reached. Try again in a few minutes.', previous: $e);
         }
         if ($problem = $this->problem($response)) {
-            throw new SmsFailed($problem);
+            throw $problem === self::REASONS[13] ? new NumberRefused($problem) : new SmsFailed($problem);
         }
         $id = $response->json('Data.0.MessageId');
 
@@ -117,6 +117,9 @@ class Onfon
             }
         }
         foreach ($said as [, $words]) {
+            if (is_string($words) && preg_match('/invalid\W+(mobile|phone|msisdn|number|recipient|destination)/i', $words)) {
+                return self::REASONS[13];
+            }
             if (is_string($words) && ! in_array(strtolower(trim($words)), ['', 'null', 'success'], true)) {
                 return 'Onfon said: '.rtrim(mb_substr(trim($words), 0, 150), '.').'.';
             }
