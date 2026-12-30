@@ -1,0 +1,21 @@
+# Bingwa Pap: visitors only ever reach the public folder, so the private files next to it stay closed.
+<IfModule mod_negotiation.c>
+    Options -MultiViews -Indexes
+</IfModule>
+<IfModule mod_dir.c>
+    # The page /app and the private folder app have the same name.
+    DirectorySlash Off
+</IfModule>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Used by cPanel to renew the padlock
+    RewriteRule ^\.well-known/ - [L]
+    RewriteRule ^public(/|$) - [L]
+    RewriteRule ^(.*?)/?$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    <FilesMatch ".">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+# End of Bingwa Pap

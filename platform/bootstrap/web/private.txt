@@ -1,0 +1,1 @@
+bingwa-private: if a visitor can read this file, the other private files are open too.

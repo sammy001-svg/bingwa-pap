@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Pap Seller</string>
+    <string name="ussd_description">Lets Pap Seller answer the *180# menu on your Bingwa line, so it can send the bundles your customers have paid for. It only reads the phone\'s own USSD windows, and only while it is sending a bundle.</string>
+</resources>

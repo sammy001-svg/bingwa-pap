@@ -1,0 +1,16 @@
+{{-- $orders, and $offers when the viewer may fix orders. Staff also see the shop. --}}
+@php($brief = $brief ?? false)
+@php($named = auth()->user()->role->isStaff() && ! request()->routeIs('admin.agent'))
+<div class="wrap"><table class="stack"><thead><tr><th>Customer</th><th class="r">Paid</th>@if ($named)<th>Shop</th>@endif<th>Bundle</th><th>Status</th>@unless ($brief)<th>M-Pesa code</th>@endunless<th class="r">Time</th></tr></thead><tbody>
+@foreach ($orders as $order)@php($fix = isset($offers) && auth()->user()->role === \App\Enums\Role::Agent && $order->status->needsAgent())
+<tr @class(['has' => $fix])><td><div class="who">@unless ($brief)<span class="av" aria-hidden="true">{{ Str::upper(collect(explode(' ', $order->payment->payer_name ?: '?'))->take(2)->map(fn ($w) => Str::substr($w, 0, 1))->implode('')) }}</span>@endunless<div><b>{{ Str::title(Str::lower($order->payment->payer_name ?: ($order->payment->source === 'prompt' ? 'Online customer' : 'Unknown customer'))) }}</b><small>{{ $order->recipient ? \App\Support\Phone::display($order->recipient) : 'No number' }}</small></div></div></td>
+<td class="r"><b>{{ \App\Support\Money::kes($order->payment->amount_cents) }}</b></td>
+@if ($named)<td class="full"><a href="{{ route('admin.agent', $order->agent_id) }}">{{ $order->agent->shop_name }}</a></td>@endif
+<td>{{ $order->bundle?->title() ?? 'No matching offer' }}@if ($order->reason && ! $fix)<small>{{ $order->reason }}</small>@endif</td><td><span class="pill {{ $order->status->value }}">{{ $order->status->label() }}</span></td>
+@unless ($brief)<td class="mono">{{ $order->payment->receipt }}</td>@endunless<td @class(['r', 'full' => $brief])><small>{{ $order->created_at->timezone('Africa/Nairobi')->format('j M, H:i') }}</small></td></tr>
+@if ($fix)<tr class="fix"><td class="full" colspan="6"><div class="box">@if ($order->reason)<p>{{ $order->reason }}</p>@endif
+<form class="inline" method="post" action="{{ route('agent.order', $order->id) }}">@csrf
+<select name="offer_id" id="offer-{{ $order->id }}" aria-label="Bundle to send">@unless($offers->contains('bundle_id', $order->bundle_id))<option value="">Choose a bundle</option>@endunless @foreach (\App\Models\Bundle::byKind($offers) as $kind => $group)<optgroup label="{{ \App\Enums\BundleKind::from($kind)->label() }}">@foreach ($group as $offer)<option value="{{ $offer->id }}" @selected($offer->bundle_id === $order->bundle_id)>{{ $offer->bundle->title() }}</option>@endforeach</optgroup>@endforeach</select>
+<input name="recipient" id="to-{{ $order->id }}" inputmode="tel" aria-label="Number to send to" placeholder="07XX XXX XXX" value="{{ $order->recipient ? \App\Support\Phone::display($order->recipient) : '' }}">
+<button class="btn sm" name="action" value="send" @if ($order->status->value === 'check') data-confirm="This bundle may already have arrived. Send it again?" @endif>{{ $order->status->value === 'choose' ? 'Send' : 'Send again' }}</button>@if ($order->status->value === 'check')<button class="btn sm alt" name="action" value="arrived">It arrived</button>@endif<button class="btn sm alt" name="action" value="refunded" data-confirm="Mark this order as refunded? Do this only after you have sent the money back.">I returned the money</button></form></div></td></tr>@endif
+@endforeach</tbody></table></div>

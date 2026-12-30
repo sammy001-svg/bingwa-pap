@@ -1,0 +1,5 @@
+{{-- The choices for buying tokens. $limit is what is left to buy, or nothing when there is no limit. --}}
+@php($limit = $limit ?? null)
+@php($first = $packages->first(fn ($p) => $limit === null || $p->tokens <= $limit)?->id)
+@foreach ($packages as $package)@php($sold = $limit !== null && $package->tokens > $limit)<label @class(['off' => $sold])><input type="radio" name="package_id" value="{{ $package->id }}" @checked(old('package_id', $first) == $package->id) @disabled($sold)><b>{{ number_format($package->tokens) }}</b>tokens<br><small>{{ $sold ? 'Sold out for now' : \App\Support\Money::kes($package->price_cents) }}</small></label>@endforeach
+@if ($each)<label class="any" data-each="{{ $each }}"><input type="radio" name="package_id" value="other" @checked(old('package_id', $first ?? 'other') === 'other')>Any number<input type="number" name="amount" min="10" @if ($limit !== null) max="{{ $limit }}" @endif step="1" inputmode="numeric" aria-label="Number of tokens" placeholder="Such as 75" value="{{ old('amount') }}"><small>KES {{ number_format($each / 100, 2) }} each</small> <output></output></label>@endif

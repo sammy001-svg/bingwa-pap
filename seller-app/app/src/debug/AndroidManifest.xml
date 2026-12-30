@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="Pap Seller Practice" android:usesCleartextTraffic="true" tools:replace="android:label,android:usesCleartextTraffic">
+        <activity android:name=".PracticeActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar" />
+    </application>
+</manifest>

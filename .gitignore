@@ -1,0 +1,33 @@
+# Made by the .bat files, so not kept here
+/builds/*
+!/builds/.gitkeep
+/platform/public/files/*.apk
+/platform/bootstrap/cache/*.php
+
+# Made by the site itself on a server
+/platform/.htaccess
+/platform/public/.htaccess
+SETUP-CODE.php
+
+# Never share: passwords, keys, customer data
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.jks
+*.keystore
+*.p12
+*.pem
+*.sql
+*.sql.gz
+*.log
+/platform/storage/app/backups/
+local.properties
+
+# Libraries and tools
+vendor/
+node_modules/
+.gradle/
+.vscode/
+.idea/
+Thumbs.db

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bingwa Pap screens</title>
+<meta name="claude:search" content="Clickable design prototype for Bingwa Pap, an airtime and bundle shop. Six views: customer website with a working purchase form, live order tracking, agent portal, admin control room, Android seller app and brand guide. Violet, coral, mango and teal, with a ring-shaped order timer. All figures are samples.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800&display=swap">
+<style>
+:root{--indigo:#1B1464;--violet:#5B2EFF;--coral:#FF5A3C;--mango:#FFB800;--lagoon:#00B8A9;--mist:#F7F6FF;--line:#DDD9F5;--soft:#5A5488;--ok:#00736A;--bad:#B3260B}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;color-scheme:light;background:var(--mist);color:var(--indigo);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.logo{font-family:Gabarito,Figtree,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,56px);font-weight:800}h2{font-size:clamp(28px,3.6vw,40px);font-weight:800}h3{font-size:20px;font-weight:700}
+p{margin:0;max-width:62ch}small,.s{font-size:14px;color:var(--soft)}
+a{color:var(--violet)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mango);outline-offset:2px}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px}
+.st>*+*{margin-top:14px}
+.btn{border:0;border-radius:14px;min-height:48px;padding:10px 20px;font-weight:700;background:var(--violet);color:#fff}
+.btn:hover{background:#4519E0}.btn.alt{background:#fff;color:var(--indigo);box-shadow:inset 0 0 0 2px var(--indigo)}.btn.alt:hover{background:var(--mist)}
+.btn.sm{min-height:44px;padding:6px 14px;font-size:15px}.w{width:100%}
+label{font-weight:600;display:block}
+input:not([type=range]),select{width:100%;min-height:48px;margin-top:6px;padding:8px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+input:focus,select:focus{border-color:var(--violet)}
+input[type=range]{width:100%;height:44px;accent-color:var(--indigo)}
+.err{color:var(--bad);font-weight:600;font-size:15px}
+.seg{display:flex;background:var(--mist);border-radius:14px;padding:4px}.seg button{flex:1;border:0;background:none;min-height:44px;border-radius:10px;font-weight:700}
+.seg [aria-pressed=true]{background:var(--indigo);color:#fff}
+.chips{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}.chips.o{grid-template-columns:1fr 1fr}
+.chips button{border:2px solid var(--line);background:#fff;border-radius:12px;min-height:48px;padding:6px;font-weight:700;line-height:1.25}
+.chips [aria-pressed=true]{border-color:var(--violet);background:#EDE8FF}
+.pill{display:inline-block;border-radius:99px;padding:3px 11px;font-size:14px;font-weight:700;white-space:nowrap}
+.Delivered{background:#D5F5F1;color:#005B54}.Sending{background:#EDE8FF;color:#4519E0}.Checking{background:#FFEFC2;color:#6B4A00}.Refund{background:#FFE0D9;color:#8F1E08}.Refunded{background:#E9E7F5;color:var(--indigo)}
+.num{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+#sw{position:sticky;top:0;z-index:9;background:var(--indigo);display:flex;overflow-x:auto;padding:6px max(5vw,16px);gap:4px}
+#sw a{flex:none;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:10px}
+#sw a[aria-current]{background:var(--mango);color:var(--indigo)}
+.logo{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800}.logo [data-logo]{width:40px;height:40px;flex:none}
+.ring{display:block;width:100%;height:auto}.ring .f{transition:stroke-dashoffset .9s ease}
+section[id^=v-]{display:none}section.on{display:block!important}
+/* home */
+.hero{background:var(--violet);color:#fff;position:relative;overflow:hidden}
+.hero .art{position:absolute;right:-14%;top:-30%;width:min(1050px,120%);pointer-events:none}
+.hero .in{position:relative;display:grid;gap:36px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:center}
+.hero .card{color:var(--indigo);border:0;box-shadow:0 18px 0 -6px var(--indigo);padding:24px;max-width:480px;width:100%;justify-self:end}
+.top{background:var(--violet);color:#fff;padding:16px max(5vw,16px)}.top button{background:none;border:0;color:#fff;font-weight:600;min-height:44px;padding:0 10px}
+.step{display:grid;grid-template-columns:84px 1fr;gap:16px;align-items:center}
+.mango{background:var(--mango)}.dark{background:var(--indigo);color:#fff}.dark .s,.dark a{color:#D9D4FF}
+details{border-bottom:1px solid var(--line);padding:14px 0}summary{font-weight:700;font-size:18px;cursor:pointer;min-height:32px}
+/* track */
+.tk{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:center}
+.dial{position:relative;max-width:380px;margin:auto;width:100%}.dial div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+ol.t{list-style:none;margin:0;padding:0}ol.t li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;color:var(--soft)}ol.t .d{color:var(--indigo);font-weight:700}
+/* tables, bars */
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:14px;color:var(--soft)}td,th{padding:11px 8px;border-bottom:1px solid var(--line)}td{font-variant-numeric:tabular-nums}
+.r{text-align:right}
+.bar{display:grid;grid-template-columns:44px 1fr 76px;gap:10px;align-items:center;margin:9px 0}.bar i{display:block;height:20px;border-radius:6px;background:var(--violet)}.bar:last-child i{background:var(--coral)}
+.meter{height:14px;border-radius:9px;background:#E4E0FA;overflow:hidden}.meter i{display:block;height:100%;background:var(--lagoon)}
+.two{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start}
+/* phone */
+.ph{width:min(100%,380px);margin:auto;background:var(--indigo);border-radius:44px;padding:12px;box-shadow:0 24px 50px -20px #1B146480}
+.sc{background:var(--mist);border-radius:33px;overflow:hidden}.sc header{background:var(--violet);color:#fff;padding:22px 20px;transition:background .3s}.sc header.off{background:#5A5488}
+.sc .b{padding:16px}.sc li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.sc ul{list-style:none;margin:0;padding:0}
+.tg{width:68px;height:44px;border:0;border-radius:99px;background:#ffffff55;padding:5px;display:flex}.tg::before{content:"";width:34px;height:34px;border-radius:50%;background:#fff;transition:margin .2s}.tg[aria-checked=true]{background:var(--lagoon)}.tg[aria-checked=true]::before{margin-left:24px}
+.sws{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.sws div{padding:70px 16px 16px;font-weight:700}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td:nth-child(even){text-align:right}.top .hide{display:none}.hero .card{justify-self:stretch}}
+@media(max-width:1000px){.hero .art{width:90%;right:-40%;top:auto;bottom:-8%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+
+<nav id="sw" aria-label="Prototype screens">
+<a href="#home">Website</a><a href="#track">Order tracking</a><a href="#agent">Agent portal</a><a href="#admin">Control room</a><a href="#seller">Seller app</a><a href="#brand">Brand</a></nav>
+
+<main>
+<section id="v-home">
+ <div class="top"><div class="in row sp"><span class="logo"><span data-logo></span>Bingwa Pap</span><span><button class="hide" data-to="how">How it works</button><button data-to="agents">Become an agent</button></span></div></div>
+ <div class="band hero"><svg class="art" viewBox="0 0 600 600" fill="none" aria-hidden="true"><circle cx="330" cy="300" r="235" stroke="#4A1FE8" stroke-width="66"/><path d="M330 65a235 235 0 1 1-203 353" stroke="#FF5A3C" stroke-width="66" stroke-linecap="round"/><circle cx="330" cy="300" r="150" stroke="#4A1FE8" stroke-width="44"/><path d="M330 150a150 150 0 0 1 130 225" stroke="#FFB800" stroke-width="44" stroke-linecap="round"/></svg>
+  <div class="in"><div class="st"><h1>Airtime for any number, paid by M-Pesa</h1><p style="font-size:19px;max-width:34ch">Enter a number, approve the M-Pesa prompt and watch your order arrive. No account needed.</p></div>
+  <form class="card st" id="buy" novalidate>
+   <div class="seg"><button type="button" data-kind="airtime" aria-pressed="true">Airtime</button><button type="button" data-kind="bundle" aria-pressed="false">Bundles</button></div>
+   <label>Number to top up<input id="to" inputmode="tel" autocomplete="tel" value="0700 555 120"></label>
+   <label id="netl">Network<select id="net"><option>Safaricom</option><option>Airtel</option><option>Telkom</option></select></label>
+   <div><b id="pickl">Amount in KES</b><div class="chips" id="pick" style="margin-top:6px"></div></div>
+   <label id="aml">Or type an amount<input id="amt" inputmode="numeric" value="100"></label>
+   <label>M-Pesa number that pays<input id="from" inputmode="tel" value="0700 555 120"></label>
+   <p class="err" id="berr" role="alert"></p>
+   <button class="btn w" id="pay"></button>
+  </form></div></div>
+ <div class="band" id="how"><div class="in st"><h2>You can see every step</h2><div class="grid" style="margin-top:28px">
+  <div class="step"><span data-ring="33,#FFB800"></span><div><h3>Paid</h3><p>You enter your PIN on your own phone. We never see it.</p></div></div>
+  <div class="step"><span data-ring="66,#5B2EFF"></span><div><h3>Sending</h3><p>We send exactly what you paid for, never a substitute.</p></div></div>
+  <div class="step"><span data-ring="100,#00B8A9"></span><div><h3>Delivered</h3><p>You get an SMS receipt with your M-Pesa code.</p></div></div></div></div></div>
+ <div class="band mango" id="agents"><div class="in tk"><div class="st"><h2>Sell airtime and earn on every sale</h2><p>Top up a balance, sell from your phone, and give customers your own shop link. Your commission shows after each sale.</p><button class="btn" style="background:var(--indigo)" data-href="agent">See the agent portal</button></div>
+  <div class="card st"><label for="day">If you sell <span id="dv"></span> a day</label><input type="range" id="day" min="500" max="20000" step="500" value="5000"><p>you earn about</p><div class="num" id="earn" style="font-size:48px"></div><p class="s">over 26 working days, at a sample 2% commission. Real rates come after provider pricing is agreed.</p></div></div></div>
+ <div class="band"><div class="in tk" style="align-items:start"><h2>Questions people ask first</h2><div>
+  <details open><summary>What if my airtime does not arrive?</summary><p>Your tracking page shows the reason. If we cannot deliver, the order goes to refund.</p></details>
+  <details><summary>Can I buy for someone else?</summary><p>Yes. Enter their number to top up and yours to pay.</p></details>
+  <details><summary>What is the smallest amount?</summary><p>KES 10 in this design. The final minimum depends on our airtime provider.</p></details></div></div></div>
+ <footer class="band dark"><div class="in grid"><div class="st"><span class="logo"><span data-logo></span>Bingwa Pap</span><p class="s">Independent service. Not made by or affiliated with Safaricom. M-Pesa and Bingwa Sokoni are Safaricom names.</p></div><div><b>Help</b><p class="s">Support contacts, terms, privacy and refund pages are added before launch.</p></div></div></footer>
+</section>
+
+<section id="v-track"><div class="band"><div class="in tk"><div class="dial"><span id="dial"></span><div><span class="num" id="dt"></span><b id="ds"></b></div></div>
+ <div class="st"><h1 id="th" aria-live="polite"></h1><p id="tp"></p><ol class="t" id="tl"></ol><div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" id="fail">Show a failed order</button></div><p class="s">Simulated order. No payment is made.</p></div></div></div></section>
+
+<section id="v-agent"><div class="band"><div class="in st">
+ <div class="row sp"><div><h2>Amani Airtime</h2><small>Agent portal, sample data</small></div><button class="btn alt sm" id="link">Copy shop link</button></div>
+ <div class="grid"><div class="card" style="background:var(--violet);color:#fff;border:0">Balance<div class="num" id="bal"></div></div><div class="card">Sold today<div class="num" id="sold"></div></div><div class="card mango" style="border:0">Earned today<div class="num" id="com"></div></div></div>
+ <div class="two"><form class="card st" id="sell" novalidate><h3>Sell airtime</h3><label>Customer number<input id="sn" inputmode="tel" placeholder="07XX XXX XXX"></label><label>Amount in KES<input id="sa" inputmode="numeric" value="50"></label><p class="err" id="serr" role="alert"></p><button class="btn w">Send airtime</button></form>
+ <div class="card"><h3>Sales this week</h3><div id="week" style="margin-top:14px"></div></div></div>
+ <div class="card"><h3>Today's sales</h3><table class="stack"><thead><tr><th>Number<th>Status<th>Time<th class="r">Amount</thead><tbody id="sales"></tbody></table></div>
+</div></div></section>
+
+<section id="v-admin"><div class="band"><div class="in st">
+ <div class="row sp"><div><h2 id="ah"></h2><small>Control room, sample data</small></div><div class="seg" id="flt" style="background:#fff;width:min(100%,380px)"></div></div>
+ <div class="grid"><div class="card">Paid orders today<div class="num" id="k1"></div></div><div class="card">Delivered<div class="num" id="k2"></div></div><div class="card">M-Pesa payments matched<div class="num" id="k3"></div></div></div>
+ <div class="card"><h3>Latest orders</h3><table class="stack"><thead><tr><th>Order<th>Amount<th>Sent to<th>Status<th></thead><tbody id="ords"></tbody></table></div>
+ <div class="two"><div class="card st"><h3>Airtime float</h3><div class="num">KES 68,400</div><div class="meter"><i style="width:46%"></i></div><p class="s">46% of the KES 150,000 target. We are alerted below KES 30,000.</p></div>
+ <div class="card st"><h3>Selling phones</h3><div class="num">3 of 4 online</div><p>Phone 4 has not reported for 12 minutes. Its orders have moved to Phone 2.</p></div></div>
+</div></div></section>
+
+<section id="v-seller"><div class="band"><div class="in tk"><div class="st"><h1>Pap Seller</h1><p>For registered Bingwa Sokoni agents. The app sends each bundle from the agent's own line and shows what needs attention.</p><p>Use the switch to pause and resume selling. When it is paused, new orders wait and nothing is sent.</p><p class="s">Sample data. This app is Stage 7 and depends on Safaricom's answer about automation.</p></div>
+ <div class="ph"><div class="sc"><header id="hd"><div class="row sp"><div><h3 id="sst"></h3><span id="ssm"></span></div><button class="tg" role="switch" id="tg" aria-checked="true" aria-label="Selling"></button></div></header><div class="b st">
+  <div class="card row" style="flex-wrap:nowrap"><span id="sr" style="width:92px;flex:none"></span><div><h3>1GB, 1 hour</h3><p>0700 555 164</p><b id="sj"></b></div></div>
+  <div class="card"><h3>Health check</h3><ul><li>Bingwa line<b style="color:var(--ok)">Ready</b><li>Airtime on SIM<b>KES 1,840</b><li>Battery setting<b style="color:var(--ok)">Unrestricted</b><li>Server<b style="color:var(--ok)">Connected</b></ul></div>
+  <div class="card"><h3>Delivered today</h3><ul><li>250MB, 24 hours<b>KES 20</b><li>1GB, 1 hour<b>KES 19</b><li>1.25GB, midnight<b>KES 55</b></ul></div></div></div></div></div></div></section>
+
+<section id="v-brand"><div class="band hero"><div class="in"><div class="st"><h1>The P is a timer</h1><p style="font-size:19px">Our logo is a letter P whose bowl is the Pap timer. The same ring tracks every order, so the logo and the product say one thing.</p></div><div style="max-width:300px;width:100%;margin:auto" data-logo></div></div></div>
+ <div class="sws" id="sws"></div>
+ <div class="band"><div class="in two"><div class="card st"><h2>Gabarito for headings</h2><p>Figtree for everything people read, tap or fill in. Numbers line up in columns.</p><div class="num">KES 12,450.00</div></div>
+ <div class="card st"><h3>Buttons and order states</h3><div class="row"><button class="btn">Main action</button><button class="btn alt">Second action</button></div><div class="row"><span class="pill Sending">Sending</span><span class="pill Delivered">Delivered</span><span class="pill Checking">Checking</span><span class="pill Refund">Refund due</span><span class="pill Refunded">Refunded</span></div><p>Status is always written in words as well as colour.</p></div></div></div></section>
+</main>
+
+<script>{
+const $=i=>document.getElementById(i),all=(s,f)=>document.querySelectorAll(s).forEach(f),kes=n=>'KES '+n.toLocaleString('en-KE',{maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const phone=s=>{let d=s.replace(/\D/g,'').replace(/^254/,'0');return /^0[17]\d{8}$/.test(d)?d.replace(/(\d{4})(\d{3})(\d{3})/,'$1 $2 $3'):''};
+const now=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const ring=(p,c)=>`<svg class="ring" viewBox="0 0 100 100" fill="none" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke="#E4E0FA" stroke-width="13"/><circle class="f" cx="50" cy="50" r="42" stroke="${c}" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="${100-p}" transform="rotate(-90 50 50)"/></svg>`;
+const setRing=(el,p,c)=>{if(!el.firstChild)el.innerHTML=ring(0,c);const f=el.querySelector('.f');f.style.stroke=c;f.style.strokeDashoffset=100-p};
+const logo='<svg viewBox="0 0 64 64" fill="none" style="width:100%;height:auto;min-width:40px" role="img" aria-label="Bingwa Pap logo"><rect width="64" height="64" rx="17" fill="#1B1464"/><path d="M21 27v25" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="35" cy="26" r="14" stroke="#fff" stroke-width="8"/><path d="M35 12a14 14 0 0 1 0 28" stroke="#FF5A3C" stroke-width="8" stroke-linecap="round"/><circle cx="35" cy="26" r="4" fill="#FFB800"/></svg>';
+all('[data-logo]',e=>e.innerHTML=logo);all('[data-ring]',e=>{const[p,c]=e.dataset.ring.split(',');e.innerHTML=ring(+p,c)});
+
+/* navigation */
+const views=['home','track','agent','admin','seller','brand'];
+const show=()=>{const h=location.hash.slice(1),v=views.includes(h)?h:'home';views.forEach(x=>$('v-'+x).classList.toggle('on',x===v));all('#sw a',a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)};
+addEventListener('hashchange',show);
+all('[data-to]',b=>b.onclick=()=>$(b.dataset.to).scrollIntoView({behavior:'smooth'}));all('[data-href]',b=>b.onclick=()=>location.hash=b.dataset.href);
+
+/* buy */
+const offers=[['1GB','1 hour',19],['250MB','24 hours',20],['1.25GB','Until midnight',55],['350MB','7 days',49]];let kind='airtime',pick=0;
+const amount=()=>kind==='airtime'?(/^\d+$/.test($('amt').value.trim())?+$('amt').value:0):offers[pick][2];
+const drawBuy=()=>{const a=kind==='airtime';all('[data-kind]',b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));$('aml').hidden=$('netl').hidden=!a;$('aml').style.display=$('netl').style.display=a?'':'none';$('pickl').textContent=a?'Amount in KES':'Choose a Safaricom bundle';
+ $('pick').className='chips'+(a?'':' o');$('pick').innerHTML=a?[50,100,250,500].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===amount()}">${n}</button>`).join(''):offers.map((o,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===pick}">${o[0]}, KES ${o[2]}<br><small>${o[1]}</small></button>`).join('');
+ $('pay').textContent=amount()?`Pay ${kes(amount())} with M-Pesa`:'Enter an amount'};
+all('[data-kind]',b=>b.onclick=()=>{kind=b.dataset.kind;drawBuy()});
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)$('amt').value=b.dataset.n;else pick=+b.dataset.i;drawBuy()};$('amt').oninput=drawBuy;
+let ord={what:'KES 100 airtime',to:'0700 555 120'},run=0;
+$('buy').onsubmit=e=>{e.preventDefault();const t=phone($('to').value),f=phone($('from').value),n=amount();
+ const m=!t?'Enter a Kenyan number to top up, such as 0700 555 120.':!f?'Enter the M-Pesa number that will pay.':n<10||n>10000?'Enter a whole amount from KES 10 to KES 10,000.':'';$('berr').textContent=m;if(m)return;
+ ord={what:kind==='airtime'?kes(n)+' '+$('net').value+' airtime':offers[pick][0]+' for '+offers[pick][1].toLowerCase(),to:t};location.hash='track';play()};
+
+/* tracking */
+const stage=(s,bad)=>{const S=[['Waiting for your PIN','Approve the M-Pesa prompt on your phone.',6,'#FFB800','Waiting'],['Payment received','We are preparing your order.',33,'#FFB800','Paid'],['Sending it now',`${ord.what} to ${ord.to}.`,66,'#5B2EFF','Sending'],bad?['We could not deliver this','The network rejected the order. Your payment is now in the refund queue.',66,'#FF5A3C','Refund due']:['Delivered',`${ord.what} is on ${ord.to}. Your SMS receipt is on its way.`,100,'#00B8A9','Delivered']][s];
+ $('th').textContent=S[0];$('tp').textContent=S[1];setRing($('dial'),S[2],S[3]);$('ds').textContent=S[4];$('dt').textContent=['0s','2s','4s','6s'][s];
+ $('tl').innerHTML=['Prompt sent','Paid','Sending',bad?'Refund due':'Delivered'].map((x,i)=>`<li class="${i<=s?'d':''}"><span>${x}</span><span>${i<=s?i*2+'s':'Next'}</span></li>`).join('')};
+const play=bad=>{const r=++run;[0,1,2,3].forEach(s=>setTimeout(()=>r===run&&stage(s,bad),s*2000))};
+$('again').onclick=()=>play();$('fail').onclick=()=>play(true);
+
+/* agent */
+let bal=12450,sales=[['0700 555 181',250,'11:42'],['0700 555 107',100,'11:15'],['0700 555 149',1000,'10:38'],['0700 555 122',50,'09:56'],['0700 555 190',500,'09:10']].map(x=>[...x,'Delivered']);const past=[3200,4150,2900,5100,6400,4800],names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const drawAgent=()=>{const s=sales.reduce((a,x)=>a+x[1],0),w=[...past,s],mx=Math.max(...w),d=new Date().getDay();$('bal').textContent=kes(bal);$('sold').textContent=kes(s);$('com').textContent=kes(s*.02);
+ $('week').innerHTML=w.map((v,i)=>`<div class="bar"><span>${i===6?'Today':names[(d+i+1)%7]}</span><i style="width:${v/mx*100}%"></i><b class="r">${v.toLocaleString()}</b></div>`).join('');
+ $('sales').innerHTML=sales.map(x=>`<tr><td>${esc(x[0])}<td><span class="pill ${x[3]}">${x[3]}</span><td>${x[2]}<td class="r"><b>${kes(x[1])}</b>`).join('')};
+$('sell').onsubmit=e=>{e.preventDefault();const p=phone($('sn').value),v=$('sa').value.trim(),n=/^\d+$/.test(v)?+v:0,cost=n*.98,m=!p?'Enter the customer\'s number, such as 0700 555 120.':n<10||n>10000?'Enter a whole amount from KES 10 to KES 10,000.':cost>bal?'Your balance is too low for this sale. Top up first.':'';$('serr').textContent=m;if(m)return;
+ const x=[p,n,now(),'Sending'];bal-=cost;sales.unshift(x);$('sn').value='';drawAgent();setTimeout(()=>{x[3]='Delivered';drawAgent()},1800)};
+$('link').onclick=async()=>{try{await navigator.clipboard.writeText('bingwapap.example/amani');$('link').textContent='Copied sample link'}catch{$('link').textContent='bingwapap.example/amani'}};
+
+/* admin */
+let filter='All';const ords=[['BP-2412',100,'0700 555 120','Sending'],['BP-2411',500,'0700 555 133','Checking'],['BP-2410',50,'0700 555 176','Delivered'],['BP-2409',250,'0700 555 181','Delivered'],['BP-2408',1000,'0700 555 158','Refund'],['BP-2407',20,'0700 555 164','Delivered'],['BP-2406',100,'0700 555 107','Delivered'],['BP-2405',55,'0700 555 111','Delivered'],['BP-2404',200,'0700 555 145','Delivered']];
+const need=o=>o[3]==='Checking'||o[3]==='Refund';
+const drawAdmin=()=>{const n=ords.filter(need).length;$('ah').textContent=n?`${n} order${n>1?'s':''} need${n>1?'':'s'} you`:'Nothing needs you right now';$('k1').textContent=403+ords.length;$('k2').textContent=403+ords.filter(o=>o[3]==='Delivered').length;$('k3').textContent=`${403+ords.length} of ${403+ords.length}`;
+ $('flt').innerHTML=['All','Needs action'].map(f=>`<button data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('');
+ $('ords').innerHTML=ords.map((o,i)=>filter==='All'||need(o)?`<tr><td><b>${o[0]}</b><td>${kes(o[1])}<td>${o[2]}<td><span class="pill ${o[3]}">${o[3]==='Refund'?'Refund due':o[3]}</span><td class="r">${need(o)?`<button class="btn sm" data-i="${i}">${o[3]==='Refund'?'Approve refund':'Check with provider'}</button>`:''}`:'').join('')||'<tr><td>All clear.'};
+$('flt').onclick=e=>{if(e.target.dataset.f){filter=e.target.dataset.f;drawAdmin()}};$('ords').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;ords[i][3]=ords[i][3]==='Refund'?'Refunded':'Delivered';drawAdmin()};
+
+/* seller, brand, calculator */
+let on=true;const drawSeller=()=>{$('tg').setAttribute('aria-checked',on);$('hd').className=on?'':'off';$('sst').textContent=on?'Selling is on':'Selling is paused';$('ssm').textContent=on?'Orders go out automatically':'New orders will wait';$('sj').textContent=on?'Sending':'Waiting';setRing($('sr'),on?66:33,on?'#5B2EFF':'#FFB800')};$('tg').onclick=()=>{on=!on;drawSeller()};
+$('sws').innerHTML=[['Midnight Indigo','#1B1464','#fff'],['Electric Violet','#5B2EFF','#fff'],['Sunset Coral','#FF5A3C','#1B1464'],['Mango','#FFB800','#1B1464'],['Lagoon','#00B8A9','#1B1464'],['Mist','#F7F6FF','#1B1464']].map(c=>`<div style="background:${c[1]};color:${c[2]}">${c[0]}<br>${c[1]}</div>`).join('');
+const drawCalc=()=>{$('dv').textContent=kes(+$('day').value);$('earn').textContent=kes($('day').value*.02*26)};$('day').oninput=drawCalc;
+
+const F=['to','net','amt','from','day','sn','sa'],start=d=>{if(d?.f)F.forEach(i=>{if(d.f[i]!=null)$(i).value=d.f[i]});if(d?.kind){kind=d.kind;pick=d.pick||0}drawBuy();drawAgent();drawAdmin();drawSeller();drawCalc();if(!run)stage(3);show()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({kind,pick,f:Object.fromEntries(F.map(i=>[i,$(i).value]))}));hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>

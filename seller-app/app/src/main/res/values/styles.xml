@@ -1,0 +1,28 @@
+<resources>
+    <color name="launcher">#0B3B2A</color>
+    <color name="night">#050C08</color>
+    <color name="day">#EEF6F1</color>
+    <!-- Dark is the normal look, the same as the agent portal. -->
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#2BF29A</item>
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">#0B1711</item>
+        <item name="android:alertDialogTheme">@style/Ask</item>
+    </style>
+    <style name="AppLight" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#088045</item>
+        <item name="android:windowBackground">@color/day</item>
+        <item name="android:statusBarColor">@color/day</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:alertDialogTheme">@style/AskLight</item>
+    </style>
+    <style name="Ask" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#2BF29A</item>
+        <item name="android:colorBackgroundFloating">#14261C</item>
+        <item name="android:colorBackground">#14261C</item>
+    </style>
+    <style name="AskLight" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#088045</item>
+    </style>
+</resources>

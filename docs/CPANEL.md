@@ -1,0 +1,99 @@
+# Putting Bingwa Pap on cPanel
+
+The site installs itself. You upload one zip, open your address, and fill in five short pages. You do not need Terminal.
+
+## Before you start
+
+- Ask your host: "Do I have PHP 8.4, and can cron jobs run every minute?" You need both.
+- Sign-in codes go through Shanfix SMS. Open an SMS account there for Bingwa Pap, add units, get a sender ID approved, and issue an API key. **Nobody can sign in without it**, not even you. Keep the low balance alert on.
+- Run `MAKE-WEBSITE-UPLOAD.bat`. It makes `builds/bingwa-pap-website.zip`. The file holds no passwords or practice data.
+
+## 1. Put the files on the server
+
+Choose the line that fits you.
+
+**An extra domain or a subdomain, such as `sell.yourdomain.co.ke` (best)**
+
+1. In cPanel open **Domains**, then **Create A New Domain**. Type the address and untick **Share document root**. As document root, type `bingwapap/public`. Save.
+2. Open **File Manager** and the folder `bingwapap`. Upload the zip **there**, not in `public`. Right-click it and choose **Extract**.
+
+**The main domain of the cPanel account**
+
+1. Open **File Manager** and the folder `public_html`. It must be empty; only `cgi-bin` and `.well-known` may stay. If another website is in it, use a subdomain instead.
+2. Upload the zip there, right-click it and choose **Extract**.
+
+Then delete the zip.
+
+## 2. Prepare the address
+
+1. **MultiPHP Manager:** tick the address, choose **PHP 8.4** and press Apply. Do this after extracting.
+2. **SSL/TLS Status:** tick the address and press **Run AutoSSL**. When the padlock works, open **Domains** and turn on **Force HTTPS Redirect**.
+3. **MySQL Databases:** make an empty database, make a user with **Password Generator** and copy the password. Under **Add User To Database** join them and tick **ALL PRIVILEGES**.
+
+## 3. Run the installer
+
+Open `https://` and your address. The installer comes up by itself.
+
+| Page | What you do |
+|---|---|
+| 1. Start | It checks the server. In File Manager, open the site's folder (`bingwapap` or `public_html`), click `SETUP-CODE.php`, press **View**, and copy the code. It proves the server is yours |
+| 2. Database | Type the database name, user and password exactly as cPanel shows them. The tables are made for you |
+| 3. Your sign-in | Your name, your phone number and a password of 12 characters or more |
+| 4. Shanfix SMS | Platform, client ID, API key and sender ID. It sends a real code to your phone |
+| 5. Confirm | Type the code from the SMS. The site goes live |
+
+Then sign in with your phone number and password. Your first sign-in code comes by SMS, through the account you just connected.
+
+The installer closes for good at the end. Until then no page of the site is open to anyone. If you stop halfway, open the address again and go on; after two hours you fill in the pages again.
+
+## 4. After the installer
+
+1. **Cron job:** the last page shows one line. In cPanel open **Cron Jobs**, choose **Once Per Minute**, paste it and press **Add New Cron Job**. Wait two minutes. In the control room, **Settings, Cron job** must say **Running**. Without it, payments whose answer got lost are never finished, nobody is told when a selling phone goes silent, and no backups are made.
+2. **Website:** save your WhatsApp and call numbers. Until then the public website shows no way to reach you.
+3. **Bundles** and **Tokens:** enter what you sell and your token prices.
+4. **M-Pesa:** read [MPESA-AND-SMS.md](MPESA-AND-SMS.md), then connect prompts, so that agents can buy tokens and get them at once:
+   - At developer.safaricom.co.ke, make an app with **M-Pesa Express** (also called Lipa na M-Pesa Online) and take it live for your Paybill or Till. Safaricom gives you a consumer key, a consumer secret and a passkey.
+   - Open **M-Pesa** in the control room, paste them there and press **Test and save**. Then send yourself the KES 1 prompt. Never send the keys to anyone.
+   - In **Tokens**, make a package that costs KES 1, sign in as an agent and buy it with your own phone. The tokens must appear by themselves. Then take that package off sale.
+   - If the prompt fails, **M-Pesa** in the control room shows what Safaricom said.
+5. If you have Terminal, run `php artisan bingwa:check` in the site's folder. Fix every line marked **FIX** before anyone uses the site.
+
+**Keep a private copy of the file `.env`.** It is in the site's folder and holds the key that opens your saved data, and all passwords. In File Manager, turn on **Settings, Show Hidden Files** to see it.
+
+## If something goes wrong
+
+| You see | Do this |
+|---|---|
+| This address needs PHP 8.4 | MultiPHP Manager, PHP 8.4, Apply. Wait a minute |
+| The padlock is missing | Run AutoSSL, then open the address with `https://` |
+| Private files: anyone could read the passwords | Set the document root to the folder `public`, or ask your host to allow `.htaccess` files |
+| The user name or password is wrong | cPanel puts your account name in front, such as `myname_bingwa`. Copy the whole name |
+| Shanfix SMS said: … | The words come from Shanfix. Check the platform, key, sender ID and units |
+| No code arrives | Check the number on page 3 and that the sender ID is approved, then press **Send a new code** |
+| A white page or "500" | Look at the newest file in `storage/logs`, or in **Errors** in cPanel |
+
+## Backups
+
+- The site saves the database every night at 02:30 to `storage/app/backups` in the site's folder and keeps the newest 14. To save one now: `php artisan bingwa:backup`.
+- These files sit on the same server, so **download one every week** and keep it somewhere private. They hold customer names and numbers.
+- To restore: in **phpMyAdmin**, open the database, choose **Import** and pick the `.sql.gz` file. This replaces everything in that database. Practise once on a second, empty database.
+
+## Updating the site later
+
+This part needs **Terminal** in cPanel.
+
+1. Run `MAKE-WEBSITE-UPLOAD.bat` again and upload the new zip to the site's folder.
+2. In Terminal, go to that folder (`cd ~/bingwapap` or `cd ~/public_html`) and run:
+   ```
+   alias php=/usr/local/bin/ea-php84
+   php artisan bingwa:backup
+   php artisan down
+   ```
+3. Extract the zip over the old files. Your `.env`, your data and cPanel's PHP choice are not in the zip, so they stay.
+4. Run `php artisan migrate --force`, `php artisan optimize`, then `php artisan up`. Delete the zip.
+
+After changing `.env` by hand, run `php artisan optimize` again.
+
+## Without the installer
+
+With Terminal you can also do it by hand: copy `.env.production.example` to `.env`, fill in `APP_URL` and the `DB_` lines, then run `php artisan key:generate --force`, `migrate --force`, `optimize`, `bingwa:sms-setup` and `bingwa:staff 07XXXXXXXX "Your Name" admin`. Once `.env` exists, the installer stays closed.
