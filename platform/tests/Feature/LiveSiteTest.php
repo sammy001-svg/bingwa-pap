@@ -106,7 +106,7 @@ class LiveSiteTest extends TestCase
         foreach (['0712345678', '0712345679'] as $phone) {
             $this->post('/password', ['_token' => 't', 'phone' => $phone])->assertRedirect('/password/new')->assertSessionHasNoErrors();
         }
-        Http::assertSentCount(1);
+        $this->assertSame(['254712345678'], array_values(array_unique(array_column($this->sentTexts(), 'to'))), 'Only the number with an account is ever tried.');
     }
 
     public function test_one_connection_cannot_request_codes_for_endless_numbers(): void

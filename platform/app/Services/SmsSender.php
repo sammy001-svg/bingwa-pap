@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\SmsAccount;
 use App\Models\SmsLog;
 use App\Support\EnvFile;
+use App\Support\Phone;
 use Closure;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -75,6 +76,7 @@ class SmsSender
     /** @param  'code'|'notice'|'receipt'|'test'  $kind */
     public function send(string $phone, string $message, string $kind = 'code', bool $real = false, ?SmsAccount $shop = null): void
     {
+        $phone = Phone::normalize($phone) ?? $phone;
         $log = ['phone' => $phone, 'kind' => $kind, 'agent_id' => $shop?->agent_id];
         if (! $real && (app()->environment('local') || (app()->environment('testing') && ! $shop && ! $this->ready()))) {
             Log::info('SMS (not really sent)', compact('phone', 'message'));
@@ -100,7 +102,7 @@ class SmsSender
             throw new SmsFailed('The daily SMS limit was reached.');
         }
 
-        return $this->ours()->send($phone, $message);
+        return $this->ours()->send($phone, $message, repeat: $kind === 'code');
     }
 
     /** Asks Onfon at most once a minute. @return array{credit: ?float, problem: ?string} */

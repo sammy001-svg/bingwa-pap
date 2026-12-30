@@ -39,6 +39,16 @@
 
   all('[data-copy]', b => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.lastChild.textContent = 'Copied'; } catch { prompt('Copy this link', b.dataset.copy); } }; });
 
+  // Starts a text from a ready one, such as the menu steps of another bundle.
+  all('[data-fill]', pick => {
+    const box = document.getElementById(pick.dataset.fill);
+    pick.onchange = () => {
+      if (pick.value && (!box.value.trim() || confirm('Replace the steps that are there now?'))) box.value = pick.value;
+      pick.value = '';
+      box.focus();
+    };
+  });
+
   all('[data-print]', b => { b.onclick = () => print(); });
 
   // Tokens by number: show what it costs while typing.

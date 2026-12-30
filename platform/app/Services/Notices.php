@@ -37,6 +37,16 @@ class Notices
         });
     }
 
+    /** Two hours before the end of a plan, and at the end. */
+    public function planEnding(Agent $agent, bool $ended): void
+    {
+        $at = $agent->unlimited_until->timezone('Africa/Nairobi')->format('H:i');
+        $left = $agent->tokens >= $agent->orderCost() ? number_format($agent->tokens) : null;
+        $this->toAgent($agent, $ended
+            ? 'Bingwa Pap: your unlimited plan has ended. '.($left ? "Orders now use your $left tokens." : 'You have no tokens, so new orders wait.').' Buy a plan or tokens in the portal.'
+            : "Bingwa Pap: your unlimited plan ends at $at. ".($left ? "Orders then use your $left tokens." : 'New orders then wait.').' Buy more days in the portal to go on.');
+    }
+
     public function lineEmpty(Agent $agent): void
     {
         $this->toAgent($agent, 'Bingwa Pap: selling is paused because your Bingwa line has no airtime. Top it up, then switch selling on. Waiting orders will continue.');
@@ -61,7 +71,7 @@ class Notices
     {
         $agent = $purchase->agent()->firstOrFail();
         $this->toAgent($agent, $approved
-            ? 'Bingwa Pap: you bought '.number_format($purchase->tokens).' tokens for '.Money::kes($purchase->price_cents).($purchase->receipt ? ", M-Pesa $purchase->receipt" : '').'. Your balance is '.number_format($agent->tokens).' tokens. Thank you.'
+            ? 'Bingwa Pap: you bought '.$purchase->words().' for '.Money::kes($purchase->price_cents).($purchase->receipt ? ", M-Pesa $purchase->receipt" : '').'. '.($purchase->days ? 'It runs until '.$agent->planEnds() : 'Your balance is '.number_format($agent->tokens).' tokens').'. Thank you.'
             : "Bingwa Pap: we could not find payment $purchase->receipt. Check the M-Pesa code and send it again.");
     }
 

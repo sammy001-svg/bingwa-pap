@@ -60,6 +60,11 @@ class OtpService
                 throw ValidationException::withMessages(['phone' => 'We cannot send a code to '.Phone::display($phone).'. Check every digit of the number and try again.']);
             } catch (SmsFailed $e) {
                 report($e);
+                if ($e instanceof SmsDelayed && $e->slow) {
+                    session()->flash('status', 'The SMS service is slow just now. Your code can take a few minutes. If nothing comes, start again.');
+
+                    return;
+                }
                 throw ValidationException::withMessages(['phone' => 'We could not send your code just now. Please try again in a few minutes.']);
             }
         }

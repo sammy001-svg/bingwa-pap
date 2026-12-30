@@ -95,7 +95,7 @@ class DeviceController extends Controller
             'to' => $payer ?? $done->recipient,
             'text' => "$hello {$done->bundle->title()} has been sent to 0".substr($done->recipient, 3).'. Paid '.Money::kes($done->payment->amount_cents).($done->payment->code() ? ", M-Pesa {$done->payment->receipt}" : '').". Thank you, {$done->agent->shop_name}.",
         ] : null;
-        // A shop that connected its own Onfon account pays for its receipts, so our setting does not count for it.
+        // A shop that connected its own SMS account pays for its receipts, so our setting does not count for it.
         $own = $receipt && $done->agent->sms?->keys() ? $done->agent->sms : null;
         $by = $own ? 'shop' : Setting::read('receipts_by');
         if ($receipt && $by !== 'phone') {

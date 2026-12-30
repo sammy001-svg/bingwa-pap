@@ -25,16 +25,16 @@ class RegisterController extends Controller
 
     public function store(Request $request, OtpService $otp)
     {
-        $request->merge(['phone' => Phone::normalize($request->string('phone'))]);
+        Phone::tidy($request, 'phone');
         $data = $request->validate([
             'type' => ['required', 'in:customer,agent'],
             'name' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'unique:users,phone'],
+            'phone' => ['bail', 'required', Phone::rule(), 'unique:users,phone'],
             'shop_name' => ['required_if:type,agent', 'nullable', 'string', 'max:100'],
             'town' => ['required_if:type,agent', 'nullable', 'string', 'max:100'],
             'password' => ['required', 'confirmed', 'max:72', Password::min(8)->letters()->numbers()],
         ], [
-            'phone.required' => 'Enter a Kenyan mobile number, such as 0712 345 678.',
+            'phone.required' => Phone::problem(null),
             'phone.unique' => 'This number already has an account. Sign in instead.',
             'shop_name.required_if' => 'Enter your shop name.',
             'town.required_if' => 'Enter your town.',

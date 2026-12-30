@@ -11,6 +11,7 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\MpesaController;
 use App\Http\Controllers\PosterController;
 use App\Http\Controllers\SetupController;
+use App\Http\Controllers\ShopBundleController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SmsController;
 use App\Http\Controllers\TokenController;
@@ -91,6 +92,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/orders/{order}', 'order')->whereNumber('order')->name('order');
         Route::get('/offers', 'offers')->name('offers');
         Route::post('/offers', 'saveOffers');
+        Route::controller(ShopBundleController::class)->whereNumber('bundle')->group(function () {
+            Route::get('/bundles/new', 'form')->name('bundle');
+            Route::post('/bundles', 'save')->middleware('throttle:30,1,shopbundle')->name('bundles');
+            Route::get('/bundles/{bundle}', 'form')->name('bundle.edit');
+            Route::put('/bundles/{bundle}', 'save')->middleware('throttle:30,1,shopbundle');
+            Route::delete('/bundles/{bundle}', 'remove');
+        });
         Route::get('/poster', [PosterController::class, 'show'])->name('poster');
         Route::post('/poster', [PosterController::class, 'save']);
         Route::get('/poster/picture', [PosterController::class, 'picture'])->name('poster.picture');
@@ -122,7 +130,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/tokens/generate', [TokenController::class, 'generate'])->name('tokens.generate');
             Route::post('/tokens/rules', [TokenController::class, 'rules'])->name('tokens.rules');
             Route::post('/tokens/settings', [TokenController::class, 'settings'])->name('tokens.settings');
-            Route::post('/tokens/packages/{package?}', [TokenController::class, 'package'])->name('tokens.package');
+            Route::post('/tokens/packages/{package?}', [TokenController::class, 'package'])->whereNumber('package')->name('tokens.package');
+            Route::delete('/tokens/packages/{package}', [TokenController::class, 'removePackage'])->whereNumber('package');
+            Route::post('/tokens/examples', [TokenController::class, 'examples'])->name('tokens.examples');
             Route::patch('/agents/{agent}', [AdminController::class, 'updateAgent'])->name('agents.update');
             Route::get('/bundles', [AdminController::class, 'bundles'])->name('bundles');
             Route::post('/bundles', [AdminController::class, 'saveBundle']);

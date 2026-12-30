@@ -22,9 +22,9 @@ class PosterController extends Controller
     public function save(Request $request)
     {
         $agent = $request->user()->agent;
-        $data = $request->validate(['contact_phone' => ['required', 'string', 'max:20'], 'slogan' => ['nullable', 'string', 'max:40']]);
+        $data = $request->validate(['contact_phone' => ['required', 'string', 'max:40'], 'slogan' => ['nullable', 'string', 'max:40']]);
         if (! $phone = Phone::normalize($data['contact_phone'])) {
-            throw ValidationException::withMessages(['contact_phone' => 'Enter a Kenyan mobile number, such as 0712 345 678.']);
+            throw ValidationException::withMessages(['contact_phone' => Phone::problem($data['contact_phone'])]);
         }
         $agent->update(['contact_phone' => $phone, 'slogan' => $data['slogan']]);
         AuditLog::record('shop.poster', $agent, ['contact' => $phone]);

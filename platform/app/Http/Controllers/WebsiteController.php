@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Agent;
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Models\TokenPackage;
 use App\Services\TokenService;
 use App\Support\Contact;
 use App\Support\Phone;
@@ -73,11 +74,11 @@ class WebsiteController extends Controller
 
     public function save(Request $request)
     {
-        $data = $request->validate(array_fill_keys(self::NUMBERS, ['nullable', 'string', 'max:20']));
+        $data = $request->validate(array_fill_keys(self::NUMBERS, ['nullable', 'string', 'max:40']));
         foreach ($data as $name => $typed) {
             $data[$name] = $typed === null ? null : Phone::normalize($typed);
             if ($typed !== null && ! $data[$name]) {
-                throw ValidationException::withMessages([$name => 'Enter a Kenyan mobile number, such as 0712 345 678.']);
+                throw ValidationException::withMessages([$name => Phone::problem($typed)]);
             }
         }
         foreach ($data as $name => $value) {
@@ -136,6 +137,6 @@ class WebsiteController extends Controller
     /** What a visitor is told about the price of using the site. */
     private static function facts(): array
     {
-        return ['each' => TokenService::perOrder(), 'gift' => max(0, (int) Setting::read('welcome_tokens'))];
+        return ['each' => TokenService::perOrder(), 'gift' => max(0, (int) Setting::read('welcome_tokens')), 'plans' => TokenPackage::where('is_active', true)->whereNotNull('days')->exists()];
     }
 }

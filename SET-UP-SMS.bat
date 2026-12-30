@@ -1,5 +1,5 @@
 @echo off
-title Connect Onfon Media SMS
+title Connect the SMS account
 cd /d "%~dp0platform"
 C:\php84\php.exe artisan bingwa:sms-setup
 pause

@@ -17,8 +17,18 @@ class TokenEntry extends Model
         static::deleting(fn () => throw new LogicException('Token entries cannot be deleted.'));
     }
 
+    /** The change as it is shown. Days and free orders move no tokens. */
+    public function amount(): string
+    {
+        return match (true) {
+            (bool) $this->change => ($this->change > 0 ? '+' : '').number_format($this->change),
+            $this->kind === 'order' => 'Free',
+            default => 'Days',
+        };
+    }
+
     public function label(): string
     {
-        return ['welcome' => 'Welcome gift', 'purchase' => 'Tokens bought', 'order' => 'Order delivered', 'adjust' => 'Changed by our team'][$this->kind];
+        return ['welcome' => 'Welcome gift', 'purchase' => 'Tokens bought', 'plan' => 'Unlimited plan bought', 'order' => 'Order delivered', 'adjust' => 'Changed by our team'][$this->kind];
     }
 }

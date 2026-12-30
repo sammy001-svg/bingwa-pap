@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureActive;
+use App\Http\Middleware\FinishUpdate;
 use App\Http\Middleware\RequireRole;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetupGate;
@@ -22,8 +23,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Only says dark or light, and the page's own script sets it.
         $middleware->encryptCookies(except: ['theme']);
-        $middleware->web(append: [SecurityHeaders::class, EnsureActive::class], prepend: [SetupGate::class]);
-        $middleware->api(prepend: [SetupGate::class]);
+        $middleware->web(append: [SecurityHeaders::class, EnsureActive::class], prepend: [SetupGate::class, FinishUpdate::class]);
+        $middleware->api(prepend: [SetupGate::class, FinishUpdate::class]);
         $middleware->alias(['role' => RequireRole::class, 'setup' => SetupStep::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->role->homeRoute()));

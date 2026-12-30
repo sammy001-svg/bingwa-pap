@@ -233,7 +233,7 @@ class OrderService
 
             // Orders already being sent will each use tokens, so they count against the balance.
             $inHand = $agent->orders()->where('status', OrderStatus::Sending)->count();
-            if (! $agent->canSell() || $agent->tokens < ($inHand + 1) * TokenService::perOrder()) {
+            if (! $agent->canSell() || ! $agent->covers($inHand + 1)) {
                 return null;
             }
 

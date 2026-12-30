@@ -131,3 +131,4 @@ h3.kind{display:flex;gap:9px;align-items:center;margin-top:22px;color:var(--bran
 @media(max-width:420px){.ways{grid-template-columns:1fr}}
 @media print{.wa{display:none}}
 @media(max-width:350px){.top .logo{font-size:0;gap:0}}
+.peek{position:relative}.peek input{padding-right:100px}.peek input::-ms-reveal{display:none}.peek button{position:absolute;right:4px;bottom:4px;height:40px;display:flex;align-items:center;gap:6px;border:0;border-radius:9px;background:none;color:var(--brand);font-size:15px;font-weight:600;padding:0 10px}.night .peek button{color:#6FF5B8}@media(hover:hover) and (pointer:fine){.peek button:hover{text-decoration:underline;text-underline-offset:4px}}

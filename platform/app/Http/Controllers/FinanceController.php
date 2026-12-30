@@ -30,6 +30,7 @@ class FinanceController extends Controller
             'rows' => $stats->rows(),
             'left' => $stock->left(),
             'held' => (int) Agent::sum('tokens'),
+            'onPlan' => Agent::where('unlimited_until', '>', now())->count(),
             'target' => (int) Setting::read('token_target'),
             'soldToday' => (int) (new FinanceStats('day'))->sales()->sum('tokens'),
             'toCheck' => TokenPurchase::toCheck()->count(),
@@ -43,9 +44,9 @@ class FinanceController extends Controller
         AuditLog::record('finance.exported', null, ['period' => $stats->title()]);
 
         return Csv::download('bingwa-pap-receipts-'.$stats->period.'-'.$stats->start->toDateString().'.csv',
-            ['Receipt', 'Date', 'Shop', 'Shop phone', 'Tokens', 'Amount (KES)', 'M-Pesa code', 'Paid by'],
+            ['Receipt', 'Date', 'Shop', 'Shop phone', 'Tokens', 'Unlimited days', 'Amount (KES)', 'M-Pesa code', 'Paid by'],
             $stats->sales()->with('agent.user')->lazyById(500)->map(fn ($p) => [
-                $p->number(), $p->reviewed_at->timezone('Africa/Nairobi')->format('Y-m-d H:i'), $p->agent->shop_name, Phone::display($p->agent->user->phone), $p->tokens,
+                $p->number(), $p->reviewed_at->timezone('Africa/Nairobi')->format('Y-m-d H:i'), $p->agent->shop_name, Phone::display($p->agent->user->phone), $p->tokens, $p->days ?? '',
                 number_format($p->price_cents / 100, 2, '.', ''), $p->receipt, $p->method === 'prompt' ? 'M-Pesa prompt' : 'By hand',
             ]));
     }

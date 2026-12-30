@@ -39,7 +39,7 @@ Open `https://` and your address. The installer comes up by itself.
 | 1. Start | It checks the server. In File Manager, open the site's folder (`bingwapap` or `public_html`), click `SETUP-CODE.php`, press **View**, and copy the code. It proves the server is yours |
 | 2. Database | Type the database name, user and password exactly as cPanel shows them. The tables are made for you |
 | 3. Your sign-in | Your name, your phone number and a password of 12 characters or more |
-| 4. Onfon SMS | Client ID, API key, access key (if you got one) and sender ID. It sends a real code to your phone |
+| 4. SMS | Client ID, API key, access key (if you got one) and sender ID. It sends a real code to your phone |
 | 5. Confirm | Type the code from the SMS. The site goes live |
 
 Then sign in with your phone number and password. Your first sign-in code comes by SMS, through the account you just connected.
@@ -54,7 +54,7 @@ The installer closes for good at the end. Until then no page of the site is open
 4. **M-Pesa:** read [MPESA-AND-SMS.md](MPESA-AND-SMS.md), then connect prompts, so that agents can buy tokens and get them at once:
    - At developer.safaricom.co.ke, make an app with **M-Pesa Express** (also called Lipa na M-Pesa Online) and take it live for your Paybill or Till. Safaricom gives you a consumer key, a consumer secret and a passkey.
    - Open **M-Pesa** in the control room, paste them there and press **Test and save**. Then send yourself the KES 1 prompt. Never send the keys to anyone.
-   - In **Tokens**, make a package that costs KES 1, sign in as an agent and buy it with your own phone. The tokens must appear by themselves. Then take that package off sale.
+   - In **Tokens**, open **Price list** and add a line with 1 token for KES 1, sign in as an agent and buy it with your own phone. The token must appear by itself. Then remove that line. Set your real price list there too: plans with unlimited days, and tokens.
    - If the prompt fails, **M-Pesa** in the control room shows what Safaricom said.
 5. If you have Terminal, run `php artisan bingwa:check` in the site's folder. Fix every line marked **FIX** before anyone uses the site.
 
@@ -68,9 +68,10 @@ The installer closes for good at the end. Until then no page of the site is open
 | The padlock is missing | Run AutoSSL, then open the address with `https://` |
 | Private files: anyone could read the passwords | Set the document root to the folder `public`, or ask your host to allow `.htaccess` files |
 | The user name or password is wrong | cPanel puts your account name in front, such as `myname_bingwa`. Copy the whole name |
-| Onfon does not accept this client ID, API key or access key | Copy all of them again. If you left the access key empty, ask Onfon whether your account has one |
-| Onfon has not approved this sender ID | Type it exactly as approved, with the same capitals. If it is right, ask Onfon |
-| The Onfon account has no credit left | Top it up, then try again |
+| The SMS service does not accept this client ID, API key or access key | Copy all of them again. If you left the access key empty, ask Onfon whether your account has one |
+| The SMS service has not approved this sender ID | Type it exactly as approved, with the same capitals. If it is right, ask Onfon |
+| Codes reach Safaricom numbers but not Airtel or Telkom | A sender ID is approved for each network apart. Ask Onfon to approve yours for all of them |
+| The SMS account has no credit left | Top it up, then try again |
 | No code arrives | Check the number on page 3 and that the sender ID is approved, then press **Send a new code** |
 | A white page or "500" | Look at the newest file in `storage/logs`, or in **Errors** in cPanel |
 
@@ -94,23 +95,19 @@ The title and description of the home page are changed under **Website**. The pi
 
 ## Updating the site later
 
-**Without Terminal:** run `MAKE-WEBSITE-UPLOAD.bat` again, upload the new zip to the site's folder, extract it over the old files and delete it. The site sees that it is new and drops its saved copies of the old version. This is enough unless the update changes the database.
-
-**With a change to the database** you need **Terminal** in cPanel, or your host's help.
+You need no Terminal for this.
 
 1. Run `MAKE-WEBSITE-UPLOAD.bat` again and upload the new zip to the site's folder.
-2. In Terminal, go to that folder (`cd ~/bingwapap` or `cd ~/public_html`) and run:
-   ```
-   alias php=/usr/local/bin/ea-php84
-   php artisan bingwa:backup
-   php artisan down
-   ```
-3. Extract the zip over the old files. Your `.env`, your data and cPanel's PHP choice are not in the zip, so they stay.
-4. Run `php artisan migrate --force`, `php artisan optimize`, then `php artisan up`. Delete the zip.
+2. Extract it over the old files and delete the zip. Your `.env`, your data and cPanel's PHP choice are not in the zip, so they stay.
+3. Open the website once.
+
+That first visit finishes the update: the site drops its saved copies of the old version, saves the database to `storage/app/backups` and makes the changes that the new version needs. This takes a few seconds.
+
+If the site then says **We are updating Bingwa Pap** for more than a few minutes, a change to the database did not work. The reason is in the newest file in `storage/logs`. Nothing is lost: the backup made just before is in `storage/app/backups`.
 
 After changing `.env` by hand, run `php artisan optimize` again.
 
-If the site was installed when it still used Shanfix SMS, also run `php artisan bingwa:sms-setup` after step 4. Nobody can sign in until Onfon is connected.
+If the site was installed when it still used Shanfix SMS, also connect Onfon with `php artisan bingwa:sms-setup`. Nobody can sign in until Onfon is connected.
 
 ## Without the installer
 

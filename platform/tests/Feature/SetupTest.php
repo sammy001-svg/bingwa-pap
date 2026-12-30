@@ -180,7 +180,7 @@ class SetupTest extends TestCase
         $this->database()->assertRedirect('/setup')->assertSessionHasNoErrors();
         $this->get('/setup')->assertSee('Your admin sign-in');
         $this->admin()->assertSessionHasNoErrors();
-        $this->get('/setup')->assertSee('Connect Onfon Media SMS')->assertSee('0712 345 678');
+        $this->get('/setup')->assertSee('Connect your SMS account')->assertSee('0712 345 678');
         $this->sms()->assertSessionHasNoErrors();
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/SendBulkSMS') && $request['ClientId'] === 'client-1' && $request['ApiKey'] === 'secret/key+9=' && $request->header('AccessKey') === ['access-key-9']);
         $this->assertSame(['254712345678', 'BingwaPap'], [$this->sentTexts()[0]['to'], $this->sentTexts()[0]['sender']]);
@@ -221,8 +221,8 @@ class SetupTest extends TestCase
         $this->database();
         $this->admin();
         $this->answer(fn () => self::stranger());
-        $this->sms()->assertRedirect('/setup?step=sms')->assertSessionHasErrors(['api_key' => 'Onfon does not accept this client ID, API key or access key.'])->assertSessionMissing('_old_input.api_key')->assertSessionMissing('_old_input.access_key');
-        $this->get('/setup')->assertSee('Connect Onfon Media SMS')->assertSee('client-1');
+        $this->sms()->assertRedirect('/setup?step=sms')->assertSessionHasErrors(['api_key' => 'The SMS service does not accept this client ID, API key or access key.'])->assertSessionMissing('_old_input.api_key')->assertSessionMissing('_old_input.access_key');
+        $this->get('/setup')->assertSee('Connect your SMS account')->assertSee('client-1');
 
         // Typing it wrong a few times does not lock the owner out.
         for ($i = 0; $i < 4; $i++) {
@@ -234,7 +234,7 @@ class SetupTest extends TestCase
 
         // Another number needs its own code, and the saved key can stay.
         $this->admin('0110 222 333');
-        $this->get('/setup')->assertSee('Connect Onfon Media SMS')->assertSee('Leave empty to keep it');
+        $this->get('/setup')->assertSee('Connect your SMS account')->assertSee('Leave empty to keep it');
         $this->sms(['api_key' => '', 'access_key' => ''])->assertSessionHasNoErrors();
         Http::assertSent(fn ($request) => $request['MessageParameters'][0]['Number'] === '254110222333' && $request['ApiKey'] === 'secret/key+9=' && $request->header('AccessKey') === ['access-key-9']);
         $this->sms(['api_key' => '', 'client_id' => 'client-2'])->assertSessionHasErrors('api_key');

@@ -16,11 +16,14 @@ use Illuminate\Support\Str;
 #[Fillable(['shop_name', 'town', 'pay_type', 'pay_number', 'contact_phone', 'slogan'])]
 class Agent extends Model
 {
+    /** This long before a plan ends we say so. */
+    public const PLAN_SOON_HOURS = 2;
+
     protected $attributes = ['status' => 'pending', 'pay_type' => 'paybill', 'selling_on' => false];
 
     protected function casts(): array
     {
-        return ['status' => AgentStatus::class, 'reviewed_at' => 'datetime', 'selling_on' => 'boolean', 'direct_at' => 'datetime'];
+        return ['status' => AgentStatus::class, 'reviewed_at' => 'datetime', 'selling_on' => 'boolean', 'direct_at' => 'datetime', 'unlimited_until' => 'datetime'];
     }
 
     public function canSell(): bool
@@ -33,7 +36,7 @@ class Agent extends Model
     {
         return array_keys(array_filter([
             'Add your Paybill or Till number' => ! $this->pay_number,
-            'Set a price for at least one bundle' => $this->offers()->doesntExist(),
+            'Set a price for at least one bundle' => $this->onSale()->isEmpty(),
             'Pair your selling phone' => $this->devices()->whereNotNull('token_hash')->whereNull('revoked_at')->doesntExist(),
         ]));
     }
@@ -50,10 +53,33 @@ class Agent extends Model
         return $this->direct_at && $this->pay_type === 'paybill' && $this->direct_number === $this->pay_number;
     }
 
+    /** Has paid for days on which orders use no tokens. */
+    public function onPlan(): bool
+    {
+        return (bool) $this->unlimited_until?->isFuture();
+    }
+
+    public function planEndsSoon(): bool
+    {
+        return $this->onPlan() && $this->unlimited_until->lte(now()->addHours(self::PLAN_SOON_HOURS));
+    }
+
+    /** The end of the plan as people read it, such as "6 Jan, 14:30". */
+    public function planEnds(): string
+    {
+        return $this->unlimited_until->timezone('Africa/Nairobi')->format($this->unlimited_until->lt(now()->addMonths(6)) ? 'j M, H:i' : 'j M Y, H:i');
+    }
+
     /** Low enough to warn, high enough to still have time to buy. */
     public function lowOnTokens(): bool
     {
-        return $this->tokens < 10 * TokenService::perOrder();
+        return ! $this->covers(10);
+    }
+
+    /** Can pay for this many deliveries, with a plan or with tokens. */
+    public function covers(int $orders): bool
+    {
+        return $this->onPlan() || $this->tokens >= $orders * TokenService::perOrder();
     }
 
     public function orderCost(): int
@@ -64,7 +90,7 @@ class Agent extends Model
     /** Can pay for one more delivery. */
     public function hasTokens(): bool
     {
-        return $this->tokens >= TokenService::perOrder();
+        return $this->covers(1);
     }
 
     /** The shop's public page. */
@@ -90,7 +116,7 @@ class Agent extends Model
         return $this->hasOne(MpesaAccount::class);
     }
 
-    /** The shop's own Onfon account for receipts, if it has connected one. */
+    /** The shop's own SMS account for receipts, if it has connected one. */
     public function sms(): HasOne
     {
         return $this->hasOne(SmsAccount::class);
@@ -99,6 +125,12 @@ class Agent extends Model
     public function checkouts(): HasMany
     {
         return $this->hasMany(Checkout::class);
+    }
+
+    /** Bundles this shop added itself. */
+    public function bundles(): HasMany
+    {
+        return $this->hasMany(Bundle::class);
     }
 
     public function offers(): HasMany

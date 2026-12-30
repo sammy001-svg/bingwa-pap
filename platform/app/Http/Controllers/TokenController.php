@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AgentStatus;
 use App\Models\Agent;
 use App\Models\AuditLog;
 use App\Models\Setting;
@@ -17,6 +18,8 @@ use App\Services\TokenStock;
 use App\Support\Money;
 use App\Support\Phone;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class TokenController extends Controller
@@ -27,9 +30,12 @@ class TokenController extends Controller
     {
         $agent = $request->user()->agent()->firstOrFail();
 
+        $packages = TokenPackage::where('is_active', true)->listed()->get();
+
         return view('agent.tokens', [
             'agent' => $agent,
-            'packages' => TokenPackage::where('is_active', true)->orderBy('tokens')->get(),
+            'packages' => $packages,
+            'plans' => $packages->contains(fn ($package) => $package->isPlan()),
             'open' => $this->stock->open(),
             'each' => (int) Setting::read('token_price_cents'),
             'perOrder' => TokenService::perOrder(),
@@ -47,14 +53,19 @@ class TokenController extends Controller
     public function prompt(Request $request)
     {
         abort_unless($this->checkout->available(), 404);
-        $request->merge(['phone' => Phone::normalize($request->string('phone')->value())]);
+        Phone::tidy($request, 'phone');
         $package = $this->chosen($request);
-        $data = $request->validate(['phone' => ['required']], ['phone.required' => 'Enter the M-Pesa number as 07XX XXX XXX.']);
+        $data = $request->validate(['phone' => ['bail', 'required', Phone::rule()]], ['phone.required' => Phone::problem(null)]);
         $open = $this->stock->open();
         if ($open !== null && $package->tokens > $open) {
             return back()->withErrors(['package_id' => $open ? 'Only '.number_format($open).' tokens are left to buy just now. Choose a smaller number.' : 'All tokens for now are sold. Please try again later.'])->withInput();
         }
-        $problem = $this->checkout->start($request->user()->agent()->firstOrFail(), $package, $data['phone']);
+        $agent = $request->user()->agent()->firstOrFail();
+        // The days would run while the shop cannot sell.
+        if ($package->isPlan() && $agent->status !== AgentStatus::Approved) {
+            return back()->withErrors(['package_id' => 'You can buy an unlimited plan as soon as your shop is approved.'])->withInput();
+        }
+        $problem = $this->checkout->start($agent, $package, $data['phone']);
 
         return $problem ? back()->withErrors(['phone' => $problem])->withInput() : redirect()->route('agent.tokens');
     }
@@ -83,7 +94,7 @@ class TokenController extends Controller
         return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
     }
 
-    /** A package, or any number of tokens at the single price. */
+    /** An item of the price list, or any number of tokens at the single price. */
     private function chosen(Request $request): TokenPackage
     {
         $each = (int) Setting::read('token_price_cents');
@@ -108,7 +119,7 @@ class TokenController extends Controller
         $agent = $request->user()->agent()->firstOrFail();
 
         return $this->tokens->claim($agent, $package, $data['receipt'])
-            ? back()->with('status', 'Thank you. Your tokens are added as soon as our team finds the payment.')
+            ? back()->with('status', 'Thank you. '.($package->isPlan() ? 'Your plan starts' : 'Your tokens are added').' as soon as our team finds the payment.')
             : back()->withErrors(['receipt' => 'That M-Pesa code was already used, or is already being checked.']);
     }
 
@@ -121,11 +132,13 @@ class TokenController extends Controller
             'codeless' => TokenPurchase::where(['method' => 'prompt', 'status' => 'approved'])->whereNull('approved_receipt')->where('created_at', '>', now()->subDays(3))->get(),
             'mpesaReady' => app(MpesaPush::class)->ready(),
             'mpesaProblem' => cache('mpesa.problem'),
-            'packages' => TokenPackage::orderBy('tokens')->get(),
-            'agents' => Agent::orderBy('shop_name')->get(['id', 'shop_name', 'tokens']),
+            'packages' => TokenPackage::listed()->get(),
+            'perOrder' => TokenService::perOrder(),
+            'agents' => Agent::orderBy('shop_name')->get(['id', 'shop_name', 'tokens', 'unlimited_until']),
             'left' => $this->stock->left(),
             'batches' => TokenBatch::with('user')->where('tokens', '!=', 0)->latest('id')->limit(6)->get(),
             'soldToday' => (int) (new FinanceStats('day'))->sales()->sum('tokens'),
+            'plansToday' => (new FinanceStats('day'))->sales()->whereNotNull('days')->count(),
             'settings' => collect(Setting::DEFAULTS)->map(fn ($value, $name) => Setting::read($name)),
         ]);
     }
@@ -135,20 +148,30 @@ class TokenController extends Controller
         $approve = $request->validate(['decision' => ['required', 'in:approve,reject']])['decision'] === 'approve';
 
         return $this->tokens->review($purchase, $approve, $request->user())
-            ? back()->with('status', $approve ? 'Tokens added.' : 'Claim rejected.')
+            ? back()->with('status', $approve ? 'Approved. The shop has what it paid for.' : 'Claim rejected.')
             : back()->withErrors(['decision' => 'This claim was already decided, or its M-Pesa code has been used.']);
     }
 
     public function adjust(Request $request)
     {
+        $days = $request->input('unit') === 'days';
         $data = $request->validate([
             'agent_id' => ['required', 'exists:agents,id'],
-            'change' => ['required', 'integer', 'between:-100000,100000', 'not_in:0'],
-            'note' => ['required', 'string', 'max:200'],
-        ]);
-        $this->tokens->adjust(Agent::findOrFail($data['agent_id']), (int) $data['change'], $data['note'], $request->user());
+            'unit' => ['nullable', 'in:tokens,days'],
+            'change' => ['required', 'integer', $days ? 'between:-366,366' : 'between:-100000,100000', 'not_in:0'],
+            'note' => ['required', 'string', 'max:160'],
+        ], [], ['change' => $days ? 'number of days' : 'number of tokens', 'note' => 'reason']);
+        $agent = Agent::findOrFail($data['agent_id']);
+        if (! $days) {
+            $this->tokens->adjust($agent, (int) $data['change'], $data['note'], $request->user());
 
-        return back()->with('status', 'Balance changed.');
+            return back()->with('status', 'Balance changed.');
+        }
+        if (! $this->tokens->adjustDays($agent, (int) $data['change'], $data['note'], $request->user())) {
+            return back()->withErrors(['change' => 'This shop has no unlimited plan now, so there are no days to take back.'])->withInput();
+        }
+
+        return back()->with('status', $agent->refresh()->onPlan() ? "$agent->shop_name now has unlimited orders until {$agent->planEnds()}." : "The unlimited plan of $agent->shop_name has ended.");
     }
 
     public function generate(Request $request)
@@ -197,11 +220,44 @@ class TokenController extends Controller
 
     public function package(Request $request, ?TokenPackage $package = null)
     {
-        $data = $request->validate(['tokens' => ['required', 'integer', 'between:1,1000000'], 'price' => ['required', 'integer', 'between:1,250000']]);
+        $plan = $request->input('kind') === 'days';
+        // Only the number that belongs to the chosen kind counts; the other one may still be in the form.
+        $data = $request->validate([
+            'kind' => ['nullable', 'in:tokens,days'],
+            'name' => ['nullable', 'string', 'max:40'],
+            'days' => $plan ? ['required', 'integer', 'between:1,366'] : ['exclude'],
+            'tokens' => $plan ? ['exclude'] : ['required', 'integer', 'between:1,1000000'],
+            'price' => ['required', 'integer', 'between:1,250000'],
+        ], ['price.integer' => 'Enter the price in whole shillings, because M-Pesa takes no cents.'], ['days' => 'number of days', 'tokens' => 'number of tokens']);
         $package ??= new TokenPackage;
-        $package->fill(['tokens' => $data['tokens'], 'price_cents' => $data['price'] * 100, 'is_active' => $request->boolean('is_active')])->save();
-        AuditLog::record('tokens.package', $package, ['tokens' => $package->tokens, 'price' => $data['price'], 'on sale' => $package->is_active ? 'yes' : 'no']);
+        $package->fill([
+            'name' => filled($data['name'] ?? null) ? Str::squish($data['name']) : null, 'tokens' => $data['tokens'] ?? 0, 'days' => $data['days'] ?? null,
+            'price_cents' => $data['price'] * 100, 'is_active' => $request->boolean('is_active'),
+        ])->save();
+        AuditLog::record('tokens.package', $package, ['item' => $package->title(), 'gives' => TokenPackage::words($package->tokens, $package->days), 'price' => $data['price'], 'on sale' => $package->is_active ? 'yes' : 'no']);
 
-        return back()->with('status', 'Package saved.');
+        return back()->with('status', $package->title().' saved. '.($package->is_active ? 'Shops can buy it now.' : 'Shops do not see it.'));
+    }
+
+    /** What was sold before keeps its own copy of the numbers, so an item can go at any time. */
+    public function removePackage(TokenPackage $package)
+    {
+        $package->delete();
+        AuditLog::record('tokens.package_removed', $package, ['item' => $package->title(), 'price' => $package->price_cents / 100]);
+
+        return back()->with('status', $package->title().' is off the price list.');
+    }
+
+    /** Adds the ready-made price list, without a second line for something that is already there. */
+    public function examples()
+    {
+        DB::transaction(function () {
+            foreach (TokenPackage::EXAMPLES as [$tokens, $days, $price]) {
+                TokenPackage::firstOrCreate(['tokens' => $tokens, 'days' => $days], ['price_cents' => $price * 100, 'is_active' => true]);
+            }
+        });
+        AuditLog::record('tokens.examples');
+
+        return back()->with('status', 'The price list is on sale now. Open any line to change its name or price.');
     }
 }

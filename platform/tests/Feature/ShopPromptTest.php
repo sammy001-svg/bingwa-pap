@@ -276,7 +276,8 @@ class ShopPromptTest extends TestCase
         $buy = fn ($offer) => $this->post("/shop/{$this->shop->id}/buy", ['recipient' => '0711222333', 'offer_id' => $offer]);
         $buy($old)->assertSessionHasErrors(['offer_id' => 'The prices have just changed. Choose your bundle again.']);
         $buy('')->assertSessionHasErrors(['offer_id' => 'Choose a bundle first.']);
-        $this->buy('12345', '')->assertSessionHasErrors(['recipient', 'payer']);
+        $this->buy('12345', '')->assertSessionHasErrors(['recipient'])->assertSessionDoesntHaveErrors(['payer']);
+        $this->buy('0711222333', '12345')->assertSessionHasErrors(['payer'])->assertSessionDoesntHaveErrors(['recipient']);
         $other = Agent::where('shop_name', 'Pwani Top Up')->first();
         $this->post("/shop/$other->id/buy", ['recipient' => '0711222333'])->assertNotFound();
         $this->get('/buy/'.str_repeat('a', 40))->assertNotFound();

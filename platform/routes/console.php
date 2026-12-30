@@ -7,12 +7,17 @@ use App\Services\OrderService;
 use App\Services\PhoneWatch;
 use App\Services\ShopCheckout;
 use App\Services\TokenCheckout;
+use App\Services\TokenService;
 use App\Services\TokenStock;
+use App\Services\Updater;
 use App\Support\CronJob;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 // Plain calls instead of commands, because many shared hosts do not let PHP start other programs.
+// First of all, because the jobs below expect the new database. Usually a visitor was faster; see FinishUpdate.
+Schedule::call(fn (Updater $updater) => $updater->run())->everyMinute()->when(fn () => Updater::waiting())->name('update-database');
+
 Schedule::call(function (OrderService $orders) {
     CronJob::beat();
     $orders->flagStale();
@@ -23,6 +28,8 @@ Schedule::call(fn (TokenCheckout $checkout) => $checkout->sweep())->everyMinute(
 Schedule::call(fn (ShopCheckout $checkout) => $checkout->sweep())->everyMinute()->name('finish-shop-payments');
 
 Schedule::call(fn (PhoneWatch $watch) => $watch->run())->everyMinute()->name('watch-phones');
+
+Schedule::call(fn (TokenService $tokens) => $tokens->watchPlans())->everyMinute()->name('watch-plans');
 
 Schedule::call(fn (TokenStock $stock) => $stock->morning())->everyMinute()->name('daily-tokens');
 

@@ -57,7 +57,7 @@ class FinanceStats
 
     public function totals(): array
     {
-        $sum = fn (Builder $q) => $q->toBase()->selectRaw('count(*) receipts, coalesce(sum(tokens), 0) sold, coalesce(sum(price_cents), 0) cents')->first();
+        $sum = fn (Builder $q) => $q->toBase()->selectRaw('count(*) receipts, coalesce(sum(tokens), 0) sold, coalesce(sum(price_cents), 0) cents, count(days) plans, coalesce(sum(if(days is null, 0, price_cents)), 0) plan_cents')->first();
         $now = $sum($this->sales());
         // Half a week is compared with the first half of the week before.
         $from = $this->start->copy()->sub($this->period, 1);
@@ -67,6 +67,7 @@ class FinanceStats
 
         return [
             'receipts' => (int) $now->receipts, 'sold' => (int) $now->sold, 'cents' => (int) $now->cents,
+            'plans' => (int) $now->plans, 'plan_cents' => (int) $now->plan_cents, 'token_cents' => (int) $now->cents - (int) $now->plan_cents,
             'change' => $old ? (int) round(100 * ($now->cents - $old) / $old) : null,
             'generated' => (int) $this->within(TokenBatch::query())->sum('tokens'),
             'free' => (int) (($entries['welcome'] ?? 0) + ($entries['adjust'] ?? 0)),

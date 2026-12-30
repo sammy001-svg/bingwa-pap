@@ -2,7 +2,7 @@
 @section('title', 'Confirm')
 @section('content')
 <h1>{{ $proved ? 'Finish the setup' : 'Check your phone' }}</h1>
-<p class="lead">@if ($proved)Your code was right. Press the button to make the site live.@else Onfon accepted your message to {{ \App\Support\Phone::display($admin['phone']) }}. Type the code to prove that it arrives, because you need one at every sign-in.@endif</p>
+<p class="lead">@if ($proved)Your code was right. Press the button to make the site live.@else We sent a code to {{ \App\Support\Phone::display($admin['phone']) }}. Type the code to prove that it arrives, because you need one at every sign-in.@endif</p>
 @include('partials.messages')
 <form class="st" method="post" action="{{ route('setup.finish') }}" data-busy="Finishing…">@csrf
 @unless ($proved)<label>6-digit code<input class="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required autofocus></label>@endunless

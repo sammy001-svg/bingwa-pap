@@ -44,6 +44,14 @@ class AuthTest extends TestCase
         return $this->sms->code === '000000' ? '111111' : '000000';
     }
 
+    public function test_people_can_look_at_the_password_they_type(): void
+    {
+        $this->withSession(['pending_reset' => '254712345678']);
+        foreach (['/login' => 1, '/register' => 2, '/password/new' => 2] as $page => $boxes) {
+            $this->assertSame($boxes, preg_match_all('/type="password"[^>]* data-peek/', $this->get($page)->assertOk()->getContent()));
+        }
+    }
+
     public function test_customer_account_exists_only_after_the_code(): void
     {
         $this->post('/register', $this->details())->assertRedirect('/register/code');

@@ -32,11 +32,13 @@ class ShopController extends Controller
     {
         $this->findable($agent);
         abort_unless($this->checkout->available($agent), 404);
-        $payer = Phone::normalize($request->string('payer')->value() ?: $request->string('recipient')->value());
-        $recipient = Phone::normalize($request->string('recipient')->value() ?: $request->string('payer')->value());
+        // One number is enough: then it pays and gets the bundle.
+        $typed = ['payer' => trim($request->string('payer')->value()), 'recipient' => trim($request->string('recipient')->value())];
+        $payer = Phone::normalize($typed['payer'] ?: $typed['recipient']);
+        $recipient = Phone::normalize($typed['recipient'] ?: $typed['payer']);
         $wrong = array_filter([
-            'recipient' => $recipient ? null : 'Enter the number that gets the bundle as 07XX XXX XXX.',
-            'payer' => $payer ? null : 'Enter the M-Pesa number as 07XX XXX XXX.',
+            'recipient' => $recipient || ! $request->has('recipient') || ($typed['payer'] && ! $typed['recipient']) ? null : 'Number that gets the bundle: '.Phone::problem($typed['recipient']),
+            'payer' => $payer || ($request->has('recipient') && ! $typed['payer']) ? null : 'M-Pesa number: '.Phone::problem($typed['payer']),
         ]);
         if ($wrong) {
             return back()->withErrors($wrong)->withInput();

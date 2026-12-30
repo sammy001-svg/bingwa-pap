@@ -126,7 +126,7 @@ class AdminController extends Controller
 
     public function bundles()
     {
-        return view('admin.bundles', ['bundles' => Bundle::orderBy('id')->get()]);
+        return view('admin.bundles', ['bundles' => Bundle::with('agent')->orderBy('id')->get()]);
     }
 
     public function saveBundle(Request $request, ?Bundle $bundle = null)
@@ -135,14 +135,14 @@ class AdminController extends Controller
         $data = $request->validate([
             'kind' => ['required', Rule::enum(BundleKind::class)],
             'name' => ['required', 'string', 'max:60'],
-            'validity' => ['required', 'string', 'max:60', Rule::unique('bundles')->where('kind', $request->input('kind'))->where('name', $request->input('name'))->ignore($bundle->id)],
+            'validity' => ['required', 'string', 'max:60', Rule::unique('bundles')->where('agent_id', $bundle->agent_id)->where('kind', $request->input('kind'))->where('name', $request->input('name'))->ignore($bundle->id)],
             'once_daily' => ['nullable', 'boolean'],
             'ussd_code' => ['required', 'regex:/^\*\d{2,4}(\*\d+)*#$/'],
             // A customer could pay for a bundle that the phone has no way to send.
             'menu_steps' => ['nullable', 'required_if_accepted:is_active', 'string', 'max:1000'],
             'is_active' => ['boolean'],
         ], ['validity.unique' => 'That bundle is already on the list.', 'menu_steps.required_if_accepted' => 'Add the menu steps before you put this bundle on sale.', 'ussd_code.regex' => 'Enter a USSD code such as *180#.']);
-        $data['menu_steps'] = array_values(array_filter(array_map(trim(...), explode("\n", $data['menu_steps'] ?? '')))) ?: null;
+        $data['menu_steps'] = Bundle::readSteps($data['menu_steps'] ?? null);
         $data['is_active'] = $request->boolean('is_active');
         $bundle->fill($data)->save();
         AuditLog::record('bundle.saved', $bundle, ['name' => $bundle->title(), 'steps' => implode(' > ', $bundle->menu_steps ?? [])]);
