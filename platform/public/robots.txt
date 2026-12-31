@@ -1,2 +1,5 @@
+# Private pages say noindex themselves, so nothing else has to be listed here.
 User-agent: *
-Disallow:
+Disallow: /api/
+
+Sitemap: https://bingwapap.co.ke/sitemap.xml

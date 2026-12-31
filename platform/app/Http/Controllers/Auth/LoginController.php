@@ -23,7 +23,7 @@ class LoginController extends Controller
     public function store(Request $request, OtpService $otp)
     {
         $request->validate(['phone' => ['required', 'string', 'max:30'], 'password' => ['required', 'string', 'max:200']]);
-        $phone = Phone::normalize($request->string('phone')) ?? 'invalid';
+        $phone = Phone::normalize($request->input('phone')) ?? throw ValidationException::withMessages(['phone' => Phone::problem($request->input('phone'))]);
         $key = "login:$phone:".$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {

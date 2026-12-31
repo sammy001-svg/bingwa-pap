@@ -32,6 +32,9 @@ class SellerService : Service() {
     private var worker: Thread? = null
     private lateinit var wake: PowerManager.WakeLock
 
+    /** Seconds until the next question, as the website asked for. Zero when it did not say. */
+    private var asked = 0
+
     override fun onBind(intent: Intent?) = null
 
     override fun onCreate() {
@@ -110,13 +113,13 @@ class SellerService : Service() {
                         warned = null
                         val worked = takeOne()
                         if (worked) busyUntil = System.currentTimeMillis() + 600_000
-                        pause = if (worked) 1_500 else if (System.currentTimeMillis() < busyUntil) 5_000 else 20_000
+                        pause = if (worked) 1_500 else Pace.next(asked, System.currentTimeMillis() < busyUntil, Math.random())
                     }
                     lastContact = System.currentTimeMillis()
                     errors = 0
                 } catch (e: IOException) {
                     show("No connection. Payments are saved and will be sent.", Mood.OFFLINE)
-                    pause = minOf(60_000L, 3_000L shl minOf(errors++, 5))
+                    pause = Pace.afterError(errors++, Math.random())
                 } catch (e: Api.Refused) {
                     if (e.code == 401) {
                         store.log("This phone was removed from the shop.")
@@ -186,6 +189,8 @@ class SellerService : Service() {
 
     private fun takeOne(): Boolean {
         val reply = api.post("orders/next", "{}")
+        asked = reply.optInt("wait", 0)
+        newer(reply.optInt("app", 0))
         val order = reply.optJSONObject("order")
         if (order == null) {
             when {
@@ -205,6 +210,13 @@ class SellerService : Service() {
         settle(order, dial(order))
         flush()
         return true
+    }
+
+    /** The website offers a newer app. Said once for each version; the first page of the app keeps showing it. */
+    private fun newer(version: Int) {
+        if (version == store.newest) return
+        store.newest = version
+        if (version > BuildConfig.VERSION_CODE) alert("A new version of Pap Seller is ready. Open the app to get it.")
     }
 
     private fun settle(order: JSONObject, end: Move.Finish) {

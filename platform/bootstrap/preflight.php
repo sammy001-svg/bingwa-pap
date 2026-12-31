@@ -44,6 +44,25 @@ if (PHP_VERSION_ID < 80401) {
     ]);
 }
 
+// After a new zip was extracted, the saved copies of the old version must go. The cron job makes new ones.
+// Without a settings file the site is not installed: then a saved copy, if any, is all that keeps the installer closed.
+$bingwa_new = (string) @file_get_contents(__DIR__.'/version.txt');
+if ($bingwa_new !== '' && $bingwa_new !== (string) @file_get_contents(__DIR__.'/cache/version.txt')) {
+    $bingwa_saved = (array) glob($bingwa_root.'/storage/framework/views/*.php');
+    if (is_file($bingwa_root.'/.env')) {
+        $bingwa_saved[] = __DIR__.'/cache/config.php';
+        $bingwa_saved[] = __DIR__.'/cache/routes-v7.php';
+        $bingwa_saved[] = __DIR__.'/cache/events.php';
+    }
+    foreach ($bingwa_saved as $bingwa_name) {
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($bingwa_name, true);
+        }
+        @unlink($bingwa_name);
+    }
+    @file_put_contents(__DIR__.'/cache/version.txt', $bingwa_new, LOCK_EX);
+}
+
 if (! is_file($bingwa_root.'/.env') && ! is_file($bingwa_root.'/bootstrap/cache/config.php')) {
     $bingwa_problems = [];
     if (! is_file($bingwa_root.'/vendor/autoload.php')) {

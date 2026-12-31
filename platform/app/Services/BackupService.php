@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
+use Pdo\Mysql;
 use RuntimeException;
 
 /** Writes the database to a .sql.gz file that phpMyAdmin can import. Uses only PHP, because many hosts block mysqldump. */
@@ -74,12 +75,18 @@ class BackupService
 
         $pdo = DB::connection()->getPdo();
         $batch = [];
-        foreach (DB::table($table)->cursor() as $row) {
-            $batch[] = '('.implode(',', array_map(fn ($v) => $v === null ? 'NULL' : $pdo->quote((string) $v), (array) $row)).')';
-            if (count($batch) === 200) {
-                $this->write($zip, "INSERT INTO $name VALUES\n".implode(",\n", $batch).";\n");
-                $batch = [];
+        // Row by row from the database. Otherwise PHP first loads the whole table, and a big one does not fit in its memory.
+        $pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, false);
+        try {
+            foreach (DB::table($table)->cursor() as $row) {
+                $batch[] = '('.implode(',', array_map(fn ($v) => $v === null ? 'NULL' : $pdo->quote((string) $v), (array) $row)).')';
+                if (count($batch) === 200) {
+                    $this->write($zip, "INSERT INTO $name VALUES\n".implode(",\n", $batch).";\n");
+                    $batch = [];
+                }
             }
+        } finally {
+            $pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, true);
         }
         if ($batch) {
             $this->write($zip, "INSERT INTO $name VALUES\n".implode(",\n", $batch).";\n");

@@ -6,7 +6,7 @@ $tokens = number_format($each).' '.Str::plural('token', $each);
 $foot = "Independent service. Not made by or affiliated with Safaricom. M-Pesa and Bingwa Sokoni are Safaricom names.";
 @endphp
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>How Bingwa Pap works</title>
+<html lang="en"><head><meta charset="utf-8"><title>How Bingwa Pap works: a guide for Bingwa Sokoni agents</title><meta name="description" content="How a payment to your Till or Paybill becomes a delivered bundle, and how to set up your shop."><meta name="author" content="Bingwa Pap">
 <style>
 @@font-face{font-family:Figtree;font-weight:400;src:url("{{ str_replace('\\', '/', resource_path('fonts/figtree-400.ttf')) }}") format("truetype")}
 @@font-face{font-family:Figtree;font-weight:700;src:url("{{ str_replace('\\', '/', resource_path('fonts/figtree-600.ttf')) }}") format("truetype")}
@@ -40,7 +40,7 @@ h1{font-size:31pt}h2{font-size:18pt;margin:20pt 0 8pt}h3{font-size:12.5pt;margin
 <table class="steps">
 <tr><td style="width:44pt"><span class="n">1</span></td><td><h3>Create your shop</h3><p>At {{ $site }}, choose Become an agent. Enter your shop name, number and Till or Paybill. We check each new shop.</p></td></tr>
 <tr><td><span class="n">2</span></td><td><h3>Get the app and pair it</h3><p>Install Pap Seller on the phone with your Bingwa Sokoni line. In the portal, open Phones for a pairing code.</p></td></tr>
-<tr><td><span class="n">3</span></td><td><h3>Add your offers</h3><p>In the portal, open Prices. Choose the data, minutes and SMS bundles you sell, and set your prices.</p></td></tr>
+<tr><td><span class="n">3</span></td><td><h3>Add your offers</h3><p>In the portal, open Bundles. Set your price for the data, minutes and SMS bundles you sell, or add your own.</p></td></tr>
 <tr><td style="border:0"><span class="n">4</span></td><td style="border:0"><h3>Switch on selling</h3><p>Allow what the app asks for, tap Start selling, and switch selling on in the portal. Sell one small bundle to yourself first.</p></td></tr></table>
 </div>
 <p class="foot">{{ $foot }}</p>
@@ -55,7 +55,7 @@ h1{font-size:31pt}h2{font-size:18pt;margin:20pt 0 8pt}h3{font-size:12.5pt;margin
 <h2>Good to know</h2>
 <table class="know">
 <tr><td>Till or Paybill only</td><td>Send Money and Pochi messages hide part of the payer's number, so nobody can tell who should get the bundle.</td></tr>
-<tr><td>Tokens</td><td>Each delivered order uses {{ $tokens }}. Failed orders are free. Buy tokens in the portal with an M-Pesa prompt.@if ($gift) Every approved shop starts with {{ number_format($gift) }} free.@endif</td></tr>
+<tr><td>Tokens</td><td>Each delivered order uses {{ $tokens }}. Failed orders are free. Buy tokens in the portal with an M-Pesa prompt.@if ($plans) An unlimited plan covers every order for its days, without tokens.@endif @if ($gift) Every approved shop starts with {{ number_format($gift) }} free.@endif</td></tr>
 <tr><td>Keep the phone ready</td><td>Charging, online, with airtime on the Bingwa line, no screen lock, and nothing left under "things to fix" in the app. You can close the app; it keeps selling. If the phone goes silent, we text you.</td></tr>
 <tr><td>Your poster and page</td><td>Open Poster in the portal for a picture with your prices. Your own page lets customers pay with an M-Pesa prompt.</td></tr>
 <tr><td>Orders that need you</td><td>Open Orders in the portal to choose a bundle, send it again, or record that you returned the money.</td></tr>

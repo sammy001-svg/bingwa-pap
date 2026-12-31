@@ -11,14 +11,18 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\MpesaController;
 use App\Http\Controllers\PosterController;
 use App\Http\Controllers\SetupController;
+use App\Http\Controllers\ShopBundleController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SmsController;
 use App\Http\Controllers\TokenController;
 use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
+// A mobile network puts thousands of phones behind one address. So what is counted per address must be generous,
+// and what can be counted per payment or phone number is counted there.
 Route::get('/', [WebsiteController::class, 'home'])->name('home');
-Route::get('/guide', [WebsiteController::class, 'guide'])->middleware('throttle:20,1,guide')->name('guide');
+Route::get('/sitemap.xml', [WebsiteController::class, 'sitemap'])->middleware('throttle:30,1,sitemap')->name('sitemap');
+Route::get('/guide', [WebsiteController::class, 'guide'])->middleware('throttle:120,1,guide')->name('guide');
 // Short on purpose: agents type it on the phone they sell with.
 Route::view('/app', 'app')->name('app');
 Route::get('/app/practice', function () {
@@ -28,9 +32,9 @@ Route::get('/app/practice', function () {
     return response()->download(end($files), 'PapSeller-practice.apk', ['Content-Type' => 'application/vnd.android.package-archive']);
 })->name('app.practice');
 Route::get('/shop/{agent}/{slug?}', [ShopController::class, 'show'])->whereNumber('agent')->name('shop');
-Route::post('/shop/{agent}/buy', [ShopController::class, 'buy'])->whereNumber('agent')->middleware('throttle:10,1,buy')->name('shop.buy');
-Route::get('/buy/{token}', [ShopController::class, 'follow'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,follow')->name('buy');
-Route::get('/buy/{token}/stage', [ShopController::class, 'stage'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:90,1,stage')->name('buy.stage');
+Route::post('/shop/{agent}/buy', [ShopController::class, 'buy'])->whereNumber('agent')->middleware('throttle:30,1,buy')->name('shop.buy');
+Route::get('/buy/{token}', [ShopController::class, 'follow'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:follow')->name('buy');
+Route::get('/buy/{token}/stage', [ShopController::class, 'stage'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:follow')->name('buy.stage');
 
 // The installer. SetupGate closes it for good once the site is ready.
 Route::prefix('setup')->middleware('throttle:60,1,setup')->controller(SetupController::class)->group(function () {
@@ -53,7 +57,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/password', [PasswordController::class, 'create'])->name('password.request');
     Route::get('/password/new', [PasswordController::class, 'edit'])->name('password.edit');
 
-    Route::middleware('throttle:20,1,signin')->group(function () {
+    Route::middleware('throttle:120,1,signin')->group(function () {
         Route::post('/login', [LoginController::class, 'store']);
         Route::post('/login/code', [LoginController::class, 'verify'])->name('login.verify');
         Route::post('/register', [RegisterController::class, 'store']);
@@ -90,6 +94,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/orders/{order}', 'order')->whereNumber('order')->name('order');
         Route::get('/offers', 'offers')->name('offers');
         Route::post('/offers', 'saveOffers');
+        Route::controller(ShopBundleController::class)->whereNumber('bundle')->group(function () {
+            Route::get('/bundles/new', 'form')->name('bundle');
+            Route::post('/bundles', 'save')->middleware('throttle:30,1,shopbundle')->name('bundles');
+            Route::get('/bundles/{bundle}', 'form')->name('bundle.edit');
+            Route::put('/bundles/{bundle}', 'save')->middleware('throttle:30,1,shopbundle');
+            Route::delete('/bundles/{bundle}', 'remove');
+        });
         Route::get('/poster', [PosterController::class, 'show'])->name('poster');
         Route::post('/poster', [PosterController::class, 'save']);
         Route::get('/poster/picture', [PosterController::class, 'picture'])->name('poster.picture');
@@ -121,7 +132,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/tokens/generate', [TokenController::class, 'generate'])->name('tokens.generate');
             Route::post('/tokens/rules', [TokenController::class, 'rules'])->name('tokens.rules');
             Route::post('/tokens/settings', [TokenController::class, 'settings'])->name('tokens.settings');
-            Route::post('/tokens/packages/{package?}', [TokenController::class, 'package'])->name('tokens.package');
+            Route::post('/tokens/packages/{package?}', [TokenController::class, 'package'])->whereNumber('package')->name('tokens.package');
+            Route::delete('/tokens/packages/{package}', [TokenController::class, 'removePackage'])->whereNumber('package');
+            Route::post('/tokens/examples', [TokenController::class, 'examples'])->name('tokens.examples');
             Route::patch('/agents/{agent}', [AdminController::class, 'updateAgent'])->name('agents.update');
             Route::get('/bundles', [AdminController::class, 'bundles'])->name('bundles');
             Route::post('/bundles', [AdminController::class, 'saveBundle']);
@@ -139,6 +152,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/sms/test', [SmsController::class, 'test'])->middleware('throttle:5,1,smstest')->name('sms.test');
             Route::get('/website', [WebsiteController::class, 'show'])->name('website');
             Route::post('/website', [WebsiteController::class, 'save']);
+            Route::post('/website/search', [WebsiteController::class, 'search'])->name('website.search');
             Route::get('/cron', [CronController::class, 'show'])->name('cron');
             Route::get('/audit', [AdminController::class, 'audit'])->name('audit');
         });

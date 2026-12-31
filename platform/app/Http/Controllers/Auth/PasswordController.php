@@ -22,8 +22,8 @@ class PasswordController extends Controller
 
     public function store(Request $request, OtpService $otp)
     {
-        $request->merge(['phone' => Phone::normalize($request->string('phone'))]);
-        $request->validate(['phone' => ['required']], ['phone.required' => 'Enter a Kenyan mobile number, such as 0712 345 678.']);
+        Phone::tidy($request, 'phone');
+        $request->validate(['phone' => ['bail', 'required', Phone::rule()]], ['phone.required' => Phone::problem(null)]);
         $phone = $request->input('phone');
 
         $otp->throttle($phone, 'reset');

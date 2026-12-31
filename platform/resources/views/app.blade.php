@@ -1,6 +1,13 @@
 @extends('layouts.app')
-@section('title', 'Pap Seller app')
-@section('about', 'Download Pap Seller, the Android app that sends Bingwa bundles from your own line after each payment.')
+@use('App\Support\{SellerApp, Seo}')
+@php($seo = [
+    'title' => 'Pap Seller app for Bingwa Sokoni agents',
+    'about' => 'Get Pap Seller for Android. It reads each M-Pesa payment on your phone and sends the right bundle from your own Bingwa Sokoni line, by itself.',
+    'path' => route('app', absolute: false),
+    'image' => 'share-app',
+    'alt' => 'The Pap Seller app on a phone, waiting for payments',
+    'data' => ['@type' => 'MobileApplication', 'name' => 'Pap Seller', 'operatingSystem' => 'Android 7.0 or newer', 'applicationCategory' => 'BusinessApplication', 'url' => Seo::link(route('app', absolute: false)), 'image' => Seo::link('img/share-app.png'), 'publisher' => Seo::us(), 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'KES']] + (SellerApp::ready() ? ['downloadUrl' => Seo::link('files/PapSeller.apk')] : []),
+])
 @section('content')
 <div class="band"><div class="in getapp"><div class="st"><h1>Pap Seller</h1><p style="font-size:19px">The Android app for agents. It stays on the phone with your Bingwa Sokoni line and sends each bundle by itself after the customer pays.</p>
 @include('partials.get-app')

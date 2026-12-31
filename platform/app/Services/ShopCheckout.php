@@ -42,7 +42,7 @@ class ShopCheckout
     {
         $waiting = $agent->orders()->whereIn('status', [OrderStatus::Queued, OrderStatus::Sending])->count();
 
-        return $agent->canSell() && $agent->tokens >= ($waiting + 1) * $agent->orderCost()
+        return $agent->canSell() && $agent->covers($waiting + 1)
             && (app()->environment('local') || $agent->devices()->able()->where('last_seen_at', '>', now()->subMinutes(self::PHONE_MINUTES))->exists());
     }
 

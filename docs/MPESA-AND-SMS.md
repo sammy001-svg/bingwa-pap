@@ -9,7 +9,9 @@ Do this on your **final** website address, not on a test address. Never send key
 3. The installer sends a real code to your phone and goes on only when you type it. So you know that the first sign-in will work. In the control room, **SMS** shows the credit left and every message.
 4. On the same page, choose who sends customer receipts. The start setting is **Sent from this account (we pay)**: every delivered bundle costs one SMS, so include that in the token price. The other choices are the agent's phone, or no receipts.
 
-**An agent can use their own Onfon account.** In the agent portal, under **SMS**, they enter their own client ID, API key and sender ID. From then on their customers' receipts show the shop's own sender ID and use the shop's credit, not yours. Sign-in codes and notices to agents always come from your account. If the agent disconnects, your setting counts again.
+**The pages never say that texts go through Onfon Media.** Agents and staff read only "SMS account" and "SMS service". An agent who wants their own sender ID asks your team, so you open the Onfon account for them or tell them where to get one.
+
+**An agent can use their own SMS account.** In the agent portal, under **SMS**, they enter their own client ID, API key and sender ID. From then on their customers' receipts show the shop's own sender ID and use the shop's credit, not yours. Sign-in codes and notices to agents always come from your account. If the agent disconnects, your setting counts again.
 
 Their keys are in the database, encrypted with `APP_KEY`, like the M-Pesa keys. If a shop's account runs out of credit, its receipts stop and the agent sees why. Bundles still go out.
 
@@ -18,7 +20,7 @@ Their keys are in the database, encrypted with `APP_KEY`, like the M-Pesa keys. 
 1. At developer.safaricom.co.ke, take an app live for your company Paybill or Till with **M-Pesa Express**. You get a consumer key, a consumer secret and a passkey.
 2. Sign in as admin on the live site and open **M-Pesa**. Enter the number and the three keys, then press **Test and save**. The key and secret are checked with Safaricom first. (`php artisan bingwa:mpesa-setup` does the same from the server.)
 3. On the same page, send yourself the **KES 1** prompt. Only this proves the passkey.
-4. Make a KES 1 package, buy it as an agent, and check that the tokens appear. Then take it off sale.
+4. In **Tokens**, under **Price list**, add 1 token for KES 1, buy it as an agent, and check that the token appears. Then remove that line.
 
 ## 3. Customers buy on a shop's page
 

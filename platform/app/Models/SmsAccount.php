@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A shop's own Onfon account, for the receipts of its customers. The keys are used by the server only and never shown again. */
+/** A shop's own SMS account, for the receipts of its customers. The keys are used by the server only and never shown again. */
 // Only ever written by SmsController, after Onfon has accepted a message.
 #[Unguarded]
 class SmsAccount extends Model

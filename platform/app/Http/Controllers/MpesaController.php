@@ -203,7 +203,7 @@ class MpesaController extends Controller
     private function tryOut(Request $request, MpesaPush $mpesa)
     {
         if (! $phone = Phone::normalize($request->string('test_phone')->value())) {
-            return back()->withErrors(['test_phone' => 'Enter the M-Pesa number as 07XX XXX XXX.'])->withInput();
+            return back()->withErrors(['test_phone' => Phone::problem($request->string('test_phone')->value())])->withInput();
         }
         $problem = $mpesa->tryOut($phone);
 

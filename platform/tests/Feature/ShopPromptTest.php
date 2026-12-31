@@ -246,10 +246,11 @@ class ShopPromptTest extends TestCase
         }
         $this->buy()->assertSessionHasErrors(['offer_id' => 'That number has had too many prompts. Try again in 30 minutes.']);
         $this->assertSame(5, $this->sent);
-        foreach (range(1, 6) as $i) {
-            $last = $this->buy(from: "071100000$i");
+        // Nor many strangers from one connection.
+        foreach (range(10, 34) as $i) {
+            $this->buy(from: "07110000$i")->assertRedirect();
         }
-        $last->assertTooManyRequests();
+        $this->buy(from: '0711000035')->assertTooManyRequests();
     }
 
     public function test_no_money_is_asked_for_when_the_shop_cannot_serve(): void
@@ -276,7 +277,8 @@ class ShopPromptTest extends TestCase
         $buy = fn ($offer) => $this->post("/shop/{$this->shop->id}/buy", ['recipient' => '0711222333', 'offer_id' => $offer]);
         $buy($old)->assertSessionHasErrors(['offer_id' => 'The prices have just changed. Choose your bundle again.']);
         $buy('')->assertSessionHasErrors(['offer_id' => 'Choose a bundle first.']);
-        $this->buy('12345', '')->assertSessionHasErrors(['recipient', 'payer']);
+        $this->buy('12345', '')->assertSessionHasErrors(['recipient'])->assertSessionDoesntHaveErrors(['payer']);
+        $this->buy('0711222333', '12345')->assertSessionHasErrors(['payer'])->assertSessionDoesntHaveErrors(['recipient']);
         $other = Agent::where('shop_name', 'Pwani Top Up')->first();
         $this->post("/shop/$other->id/buy", ['recipient' => '0711222333'])->assertNotFound();
         $this->get('/buy/'.str_repeat('a', 40))->assertNotFound();

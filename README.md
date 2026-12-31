@@ -7,11 +7,11 @@ Sells Safaricom Bingwa Sokoni bundles by itself. A customer pays the agent's Pay
 | `platform` | Website, agent portal, admin portal and phone API. Laravel 13, PHP 8.4, MySQL |
 | `seller-app` | Pap Seller, the Android app that sells on the agent's phone. Kotlin |
 | `docs` | Hosting, payments and SMS, phone tests, the real app, the project plan |
-| `design` | The first design |
+| `design` | The first design, and the source of the pictures for shared links |
 
 ## Put it online
 
-Run `MAKE-WEBSITE-UPLOAD.bat`, then follow [docs/CPANEL.md](docs/CPANEL.md). An installer in the browser sets up the database, the admin account and Onfon Media SMS.
+Run `MAKE-WEBSITE-UPLOAD.bat`, then follow [docs/CPANEL.md](docs/CPANEL.md). An installer in the browser sets up the database, the admin account and your SMS account.
 
 ## Work on it
 

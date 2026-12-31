@@ -27,6 +27,9 @@ class OrderService
     /** Older payments were probably already served by hand. */
     public const OLD_PAYMENT_MINUTES = 60;
 
+    /** On a busy day the database can end one of two changes that wait for each other. That one simply starts again. */
+    private const TRIES = 4;
+
     public function __construct(private TokenService $tokens, private Notices $notices) {}
 
     /** @return array{outcome: string, order: ?Order} */
@@ -67,6 +70,7 @@ class OrderService
         try {
             $known = false;
             $order = DB::transaction(function () use ($agent, $message, $source, $device, $bundleId, &$known) {
+                $known = false;
                 Agent::lockForUpdate()->findOrFail($agent->id);
                 if ($order = $this->nameCode($agent, $message, $source)) {
                     $known = true;
@@ -75,7 +79,7 @@ class OrderService
                 }
 
                 return $this->open($agent, $message, $source, $device, $bundleId);
-            });
+            }, self::TRIES);
             if ($known) {
                 return ['outcome' => 'duplicate', 'order' => $order];
             }
@@ -105,7 +109,7 @@ class OrderService
                     ->oldest('id')->get()->first(fn ($p) => $this->samePurchase($message, $p->payer_phone, $p->account));
 
                 return $payment ? $payment->order : ($create ? $this->open($agent, $message, 'prompt', null, $bundleId) : null);
-            });
+            }, self::TRIES);
         } catch (UniqueConstraintViolationException) {
             return Payment::where(['agent_id' => $agent->id, 'receipt' => $message->receipt])->first()?->order;
         }
@@ -172,7 +176,7 @@ class OrderService
             }
 
             return $order;
-        });
+        }, self::TRIES);
     }
 
     /** Which bundle, for whom, and whether it can go without asking the agent. */
@@ -215,7 +219,7 @@ class OrderService
             }
 
             return ['outcome' => 'reversed', 'order' => $order];
-        });
+        }, self::TRIES);
     }
 
     /** Hands a phone its next order. A phone never gets a second one before reporting the first. */
@@ -233,7 +237,7 @@ class OrderService
 
             // Orders already being sent will each use tokens, so they count against the balance.
             $inHand = $agent->orders()->where('status', OrderStatus::Sending)->count();
-            if (! $agent->canSell() || $agent->tokens < ($inHand + 1) * TokenService::perOrder()) {
+            if (! $agent->canSell() || ! $agent->covers($inHand + 1)) {
                 return null;
             }
 
@@ -250,7 +254,7 @@ class OrderService
             $order?->update(['status' => OrderStatus::Sending, 'device_id' => $device->id, 'claimed_at' => now(), 'attempt' => $order->attempt + 1, 'reason' => null]);
 
             return $order;
-        });
+        }, self::TRIES);
     }
 
     /** @param  'delivered'|'busy'|'failed'|'unknown'  $result */
@@ -289,14 +293,16 @@ class OrderService
             }
 
             return $order;
-        });
+        }, self::TRIES);
     }
 
     public function flagStale(?Agent $agent = null): int
     {
-        return Order::where('status', OrderStatus::Sending)
-            ->when($agent, fn ($q) => $q->where('agent_id', $agent->id))
-            ->where('claimed_at', '<', now()->subMinutes(self::STALE_MINUTES))
+        $stuck = fn () => Order::where('status', OrderStatus::Sending)->where('claimed_at', '<', now()->subMinutes(self::STALE_MINUTES));
+        // Looked up first and changed one by one, so that this never holds up the orders of other shops.
+        $ids = $stuck()->when($agent, fn ($q) => $q->where('agent_id', $agent->id))->pluck('id');
+
+        return $ids->isEmpty() ? 0 : $stuck()->whereKey($ids)
             ->update(['status' => OrderStatus::Check, 'reason' => 'The phone stopped answering while sending. Check before sending again.']);
     }
 

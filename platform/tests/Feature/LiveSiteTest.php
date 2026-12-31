@@ -14,6 +14,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\FakesOnfon;
 use Tests\TestCase;
 
@@ -106,14 +107,14 @@ class LiveSiteTest extends TestCase
         foreach (['0712345678', '0712345679'] as $phone) {
             $this->post('/password', ['_token' => 't', 'phone' => $phone])->assertRedirect('/password/new')->assertSessionHasNoErrors();
         }
-        Http::assertSentCount(1);
+        $this->assertSame(['254712345678'], array_values(array_unique(array_column($this->sentTexts(), 'to'))), 'Only the number with an account is ever tried.');
     }
 
     public function test_one_connection_cannot_request_codes_for_endless_numbers(): void
     {
-        for ($i = 0; $i < 40; $i++) {
-            $this->travel(4)->seconds(); // stay under the per-minute page limit
-            $this->post('/password', ['phone' => '07110000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT)])->assertSessionHasNoErrors();
+        RateLimiter::increment('otp-from:127.0.0.1', 3600, 190);
+        for ($i = 10; $i < 20; $i++) {
+            $this->post('/password', ['phone' => "07110000$i"])->assertSessionHasNoErrors();
         }
         $this->post('/password', ['phone' => '0711000099'])->assertSessionHasErrors('phone');
     }
