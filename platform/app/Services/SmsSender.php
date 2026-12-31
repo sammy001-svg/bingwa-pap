@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
 use App\Models\SmsAccount;
 use App\Models\SmsLog;
 use App\Support\EnvFile;
+use App\Support\Phone;
 use Closure;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,6 +14,9 @@ use Illuminate\Support\Facades\RateLimiter;
 /** Sends every text, through our Onfon account or a shop's own. A developer's computer only writes to the log, unless a real test is asked for. */
 class SmsSender
 {
+    /** After this many calls without an answer in a minute, texts that can be missed no longer wait for the service. */
+    private const AWAY = 5;
+
     private const TEST = 'Bingwa Pap test message. Your SMS system is working.';
 
     public function ready(): bool
@@ -75,6 +80,7 @@ class SmsSender
     /** @param  'code'|'notice'|'receipt'|'test'  $kind */
     public function send(string $phone, string $message, string $kind = 'code', bool $real = false, ?SmsAccount $shop = null): void
     {
+        $phone = Phone::normalize($phone) ?? $phone;
         $log = ['phone' => $phone, 'kind' => $kind, 'agent_id' => $shop?->agent_id];
         if (! $real && (app()->environment('local') || (app()->environment('testing') && ! $shop && ! $this->ready()))) {
             Log::info('SMS (not really sent)', compact('phone', 'message'));
@@ -84,8 +90,15 @@ class SmsSender
         }
 
         try {
+            // Each call that waits for an answer keeps a place on the server busy, and payments need those places too.
+            if (in_array($kind, ['notice', 'receipt'], true) && RateLimiter::tooManyAttempts('sms:away', self::AWAY)) {
+                throw new SmsFailed('The SMS service was not answering.');
+            }
             $id = $shop ? $shop->onfon()->send($phone, $message) : $this->post($phone, $message, $kind);
         } catch (SmsFailed $e) {
+            if ($e instanceof SmsDelayed) {
+                RateLimiter::hit('sms:away', 60);
+            }
             SmsLog::create($log + ['status' => 'failed', 'reason' => mb_substr($e->getMessage(), 0, 200)]);
             throw $e;
         }
@@ -96,11 +109,23 @@ class SmsSender
     {
         // Stops a flood from emptying our account. Codes have their own share, so nothing else can block signing in.
         // A shop needs no limit: it sends one receipt for each bundle that somebody paid for.
-        if ($this->ready() && ! RateLimiter::attempt($kind === 'code' ? 'sms:codes' : 'sms:other', config('services.onfon.daily_limit'), fn () => true, 86400)) {
-            throw new SmsFailed('The daily SMS limit was reached.');
+        if ($this->ready() && ! RateLimiter::attempt($kind === 'code' ? 'sms:codes' : 'sms:other', self::limit(), fn () => true, 86400)) {
+            throw new SmsFailed('The daily SMS limit was reached. The admin can raise it under SMS.');
         }
 
-        return $this->ours()->send($phone, $message);
+        return $this->ours()->send($phone, $message, repeat: $kind === 'code');
+    }
+
+    /** Codes may use this many a day, and all other texts the same again. */
+    public static function limit(): int
+    {
+        return (int) (Setting::read('sms_daily_limit') ?? config('services.onfon.daily_limit'));
+    }
+
+    /** How much of that is used, in percent, by whichever of the two is fuller. */
+    public static function used(): int
+    {
+        return (int) round(100 * max(RateLimiter::attempts('sms:codes'), RateLimiter::attempts('sms:other')) / max(1, self::limit()));
     }
 
     /** Asks Onfon at most once a minute. @return array{credit: ?float, problem: ?string} */

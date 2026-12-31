@@ -48,6 +48,10 @@ foreach ($tree($work) as $file) {
         $count++;
     }
 }
+// Extracted last, so the site sees the new version only when all of it is there. See bootstrap/preflight.php.
+$zip->addFromString('bootstrap/version.txt', gmdate('Y-m-d H:i:s').' '.bin2hex(random_bytes(4)));
+$zip->setExternalAttributesName('bootstrap/version.txt', ZipArchive::OPSYS_UNIX, 0100644 << 16);
+$count++;
 $zip->close() || exit("Could not finish the zip.\n");
 
 foreach ($tree($work) as $file) {

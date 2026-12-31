@@ -2,12 +2,13 @@
 
 ## Make it (once, and again for each update)
 
-1. Decide your final website address. It is built into the app.
-2. Double-click `MAKE-REAL-APP.bat`. The first time, it asks you to choose a signing password.
-3. Put it on the website:
-   - The site is live already: in cPanel's File Manager, upload `platform\public\files\PapSeller.apk` to `public/files` in the site's folder. Nothing else is needed.
+1. Double-click `MAKE-REAL-APP.bat`.
+2. Press Enter to use `https://bingwapap.co.ke`. The address is built into the app, so it must be the final one.
+3. The first time, choose a signing password and type it twice. For an update, type the same password. The app takes about 2 minutes to make.
+4. Put it on the website:
+   - The site is live already: in cPanel's File Manager, upload `builds\bingwa-pap-app.zip` to the site's folder, where you extracted the website. Right-click it and choose **Extract**. It puts the app in `public/files` by itself.
    - Not yet: run `MAKE-WEBSITE-UPLOAD.bat` and follow [CPANEL.md](CPANEL.md). The app goes along in the zip.
-4. Open `https://yourdomain/app` on the selling phone and follow the steps there.
+5. Open `https://bingwapap.co.ke/app` on the selling phone and follow the steps there.
 
 ## Keep the signing key safe
 
@@ -17,6 +18,13 @@ The key is in `Documents\Bingwa Pap signing key`, outside this project, so it is
 - Write the password down and keep it in a different place.
 - Never send either to anyone. Whoever has both can make a false update.
 - If you lose either one, agents must remove the app, install the new one and pair again.
+
+## If Google blocks the app
+
+Google Play Protect may block Pap Seller on some phones. In some countries it blocks apps from a website that read SMS or use the menu helper (Accessibility), and Pap Seller needs both.
+
+- **Now:** after the app is on the website, send Google a [Play Protect appeal](https://support.google.com/googleplay/android-developer/contact/protectappeals). Google decides, and gives no fixed time. The rules are in [Google's guidance](https://developers.google.com/android/play-protect/warning-dev-guidance).
+- **In 2027:** Google plans to require every Android app, in every country, to be registered by a [verified developer](https://developer.android.com/developer-verification/guides). The full account costs 25 US dollars and needs an ID and proof of address, or company papers. You register the name `ke.bingwapap.seller` and prove that you hold the signing key.
 
 ## Before any other agent installs it
 

@@ -8,10 +8,11 @@ use Illuminate\Support\Carbon;
 class CronJob
 {
     public const JOBS = [
-        'finish-token-payments' => ['Token payments from agents', 'Adds the tokens, even if the agent closed the page', 'Every minute'],
+        'finish-token-payments' => ['Token payments from agents', 'Adds the tokens or plan, even if the agent closed the page', 'Every minute'],
         'finish-shop-payments' => ['Payments on shop pages', 'Makes the order, even if the customer closed the page', 'Every minute'],
         'flag-stale-orders' => ['Orders a phone never finished', 'Asks the agent to check them, so nothing is sent twice', 'Every minute'],
         'watch-phones' => ['Selling phones that went silent', 'Texts the agent once', 'Every minute'],
+        'watch-plans' => ['Unlimited plans that end', 'Texts the agent before the end and at the end', 'Every minute'],
         'daily-tokens' => ['Tokens for the day', 'Generated each morning, if switched on in Tokens', 'Every minute'],
         'backup' => ['Database backup', 'The newest 14 are kept', 'Daily, 02:30'],
         'old-codes' => ['Used sign-in codes', 'Removed after a day', 'Daily, 03:00'],

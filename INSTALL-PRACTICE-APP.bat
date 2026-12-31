@@ -8,7 +8,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-"%ADB%" install -r "%~dp0builds\PapSeller-practice-0.6.apk"
+"%ADB%" install -r "%~dp0builds\PapSeller-practice-0.7.apk"
 "%ADB%" reverse tcp:8000 tcp:8000
 echo.
 echo In the app, use this website address: http://127.0.0.1:8000

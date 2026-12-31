@@ -57,7 +57,7 @@ class AgentController extends Controller
             'filter' => $filter,
             'counts' => $filter->apply($agent->orders()->getQuery(), false)->toBase()->selectRaw('orders.status, count(*) total')->groupBy('orders.status')->pluck('total', 'status'),
             'orders' => $filter->apply($agent->orders()->getQuery())->with('payment', 'bundle')->latest('orders.id')->paginate(25)->withQueryString(),
-            'offers' => $agent->offers()->with('bundle')->orderBy('price_cents')->get(),
+            'offers' => $agent->onSale(),
         ]);
     }
 
@@ -137,11 +137,11 @@ class AgentController extends Controller
         $data = $request->validate([
             'action' => ['required', 'in:send,arrived,refunded'],
             'offer_id' => ['nullable', 'integer'],
-            'recipient' => ['nullable', 'string', 'max:20'],
+            'recipient' => ['nullable', 'string', 'max:40'],
         ]);
         $to = null;
         if (! empty($data['recipient']) && ! $to = Phone::normalize($data['recipient'])) {
-            throw ValidationException::withMessages(['recipient' => 'Enter a Kenyan mobile number, such as 0712 345 678.']);
+            throw ValidationException::withMessages(['recipient' => Phone::problem($data['recipient'])]);
         }
 
         return $service->settle($this->shop($request), $order, $data['action'], isset($data['offer_id']) ? (int) $data['offer_id'] : null, $to)
@@ -155,7 +155,7 @@ class AgentController extends Controller
 
         return view('agent.offers', [
             'agent' => $agent,
-            'bundles' => Bundle::where('is_active', true)->orderBy('id')->get(),
+            'bundles' => Bundle::forShop($agent)->orderBy('id')->get(),
             'prices' => $agent->offers()->pluck('price_cents', 'bundle_id'),
         ]);
     }
@@ -167,7 +167,7 @@ class AgentController extends Controller
             ['prices' => ['array'], 'prices.*' => ['nullable', 'integer', 'min:1', 'max:100000', 'distinct']],
             ['prices.*.distinct' => 'Two bundles have the same price. The amount paid tells us what to send, so every price must be different, also between data, minutes and SMS.', 'prices.*.integer' => 'Enter prices in whole shillings.'],
         );
-        $active = Bundle::where('is_active', true)->pluck('id');
+        $active = Bundle::forShop($agent)->pluck('id');
 
         DB::transaction(function () use ($agent, $data, $active) {
             Agent::lockForUpdate()->findOrFail($agent->id);

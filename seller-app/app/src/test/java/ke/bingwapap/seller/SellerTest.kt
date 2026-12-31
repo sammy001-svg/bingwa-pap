@@ -29,6 +29,21 @@ class SellerTest {
         assertTrue(KeepAlive.stopped(1_000_000, 1_000_001 + KeepAlive.EVERY))
     }
 
+    @Test fun theWebsiteSetsThePace() {
+        assertEquals(30_000, Pace.next(30, true, 0.5))
+        assertEquals(27_000, Pace.next(30, false, 0.0))
+        assertEquals(33_000, Pace.next(30, false, 1.0))
+        assertEquals(listOf(5_000L, 20_000L), listOf(true, false).map { Pace.next(0, it, 0.5) })
+        // A strange answer can neither stop the selling nor make the phone ask without a break.
+        assertEquals(listOf(5_000L, 2_000L, 120_000L), listOf(-7, 1, 999_999).map { Pace.next(it, true, 0.5) })
+    }
+
+    @Test fun errorsMakeItWaitLongerButNeverForever() {
+        assertEquals(listOf(3_000L, 6_000L, 12_000L, 24_000L, 48_000L, 60_000L, 60_000L), (0..6).map { Pace.afterError(it, 0.5) })
+        assertEquals(84_000, Pace.afterError(1_000_000, 1.0))
+        assertTrue(Pace.afterError(0, 0.0) > 1_000)
+    }
+
     @Test fun refusals() {
         listOf("Your request was unsuccessful", "Transaction was not successful", "Insufficient airtime balance", "Customer has already bought this offer today").forEach { assertEquals(it, "failed", committed().end(it)) }
     }

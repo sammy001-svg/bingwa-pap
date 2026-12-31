@@ -2,27 +2,35 @@
 
 namespace App\Services;
 
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\NetworkTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
-/** One Onfon Media SMS account: ours, or a shop's own. Nothing is ever sent twice, because a text that timed out may still arrive. */
+/** One Onfon Media SMS account: ours, or a shop's own. A text that may have left is not sent again, unless it is a code: that one does no harm twice. */
 class Onfon
 {
     /** Below this many shillings we ask for a top-up. */
     public const LOW = 100;
 
+    private const TRIES = 3;
+
+    /** Somebody may be waiting for the page, so after this many seconds no new try begins. */
+    private const PATIENCE = 10;
+
     private const URL = 'https://api.onfonmedia.co.ke/v1/sms';
 
-    /** Onfon's codes that the owner of the account can do something about. */
+    /** Onfon's codes that the owner of the account can do something about. The words are shown to people, and never name the company. */
     private const REASONS = [
-        7 => 'Onfon does not accept this client ID, API key or access key.',
-        10 => 'Onfon does not accept this client ID, API key or access key.',
-        401 => 'Onfon does not accept this client ID, API key or access key.',
-        13 => 'Onfon does not accept this phone number.',
-        15 => 'Onfon has not approved this sender ID for the account.',
-        21 => 'The Onfon account has no credit left. Top it up.',
+        7 => 'The SMS service does not accept this client ID, API key or access key.',
+        10 => 'The SMS service does not accept this client ID, API key or access key.',
+        401 => 'The SMS service does not accept this client ID, API key or access key.',
+        13 => 'The SMS service does not accept this phone number.',
+        15 => 'The SMS service has not approved this sender ID for the account.',
+        21 => 'The SMS account has no credit left. Top it up.',
     ];
 
     /** @param  array{client_id?: ?string, key?: ?string, access_key?: ?string, sender?: ?string}  $account */
@@ -46,13 +54,39 @@ class Onfon
         return preg_match('/^[A-Za-z0-9 _.&\-]{1,11}$/D', (string) ($this->account['sender'] ?? '')) ? null : 'A sender ID has 1 to 11 letters or numbers.';
     }
 
-    /** @return string|null Onfon's own number for the message */
-    public function send(string $phone, string $text): ?string
+    /**
+     * Tries again when the service was only away for a moment.
+     *
+     * @param  bool  $repeat  whether the same text may arrive twice
+     * @return string|null Onfon's own number for the message
+     */
+    public function send(string $phone, string $text, bool $repeat = false): ?string
     {
         if (! $this->ready()) {
-            throw new SmsFailed('Onfon Media is not set up yet.');
+            throw new SmsFailed('SMS is not set up yet.');
         }
 
+        $began = microtime(true);
+        for ($try = 1; ; $try++) {
+            try {
+                return $this->post($phone, $text);
+            } catch (NumberRefused $e) {
+                // Refused means not sent. Before we give up, the same number in its local form.
+                if (! str_starts_with($phone, '254')) {
+                    throw $e;
+                }
+                $phone = '0'.substr($phone, 3);
+            } catch (SmsDelayed $e) {
+                if ($try >= self::TRIES || (! $repeat && ! $e->unsent) || microtime(true) - $began > self::PATIENCE) {
+                    throw $e;
+                }
+                Sleep::for(700)->milliseconds();
+            }
+        }
+    }
+
+    private function post(string $phone, string $text): ?string
+    {
         try {
             $response = $this->http()->asJson()->post(self::URL.'/SendBulkSMS', [
                 'SenderId' => $this->account['sender'],
@@ -64,10 +98,16 @@ class Onfon
                 'ClientId' => $this->account['client_id'],
             ]);
         } catch (ConnectionException $e) {
-            throw new SmsFailed('Onfon could not be reached. Try again in a few minutes.', previous: $e);
+            $why = $e->getPrevious();
+
+            throw new SmsDelayed('The SMS service could not be reached. Try again in a few minutes.', unsent: $why instanceof ConnectException, slow: $why instanceof NetworkTimeoutException, previous: $e);
         }
         if ($problem = $this->problem($response)) {
-            throw new SmsFailed($problem);
+            throw match (true) {
+                $problem === self::REASONS[13] => new NumberRefused($problem),
+                $problem === self::strange($response) && ($response->serverError() || $response->status() === 429) => new SmsDelayed($problem, unsent: in_array($response->status(), [429, 503], true)),
+                default => new SmsFailed($problem),
+            };
         }
         $id = $response->json('Data.0.MessageId');
 
@@ -78,14 +118,14 @@ class Onfon
     public function balance(): array
     {
         if (! $this->ready()) {
-            return ['credit' => null, 'problem' => 'Onfon Media is not set up yet.'];
+            return ['credit' => null, 'problem' => 'SMS is not set up yet.'];
         }
 
         try {
             $response = $this->http()->get(self::URL.'/Balance', ['ApiKey' => $this->account['key'], 'ClientId' => $this->account['client_id']]);
         } catch (ConnectionException) {
             // The words of this error hold the whole address, and with it the key.
-            return ['credit' => null, 'problem' => 'Onfon could not be reached.'];
+            return ['credit' => null, 'problem' => 'The SMS service could not be reached.'];
         }
         if ($problem = $this->problem($response)) {
             return ['credit' => null, 'problem' => $problem];
@@ -117,12 +157,23 @@ class Onfon
             }
         }
         foreach ($said as [, $words]) {
+            if (is_string($words) && preg_match('/invalid\W+(mobile|phone|msisdn|number|recipient|destination)/i', $words)) {
+                return self::REASONS[13];
+            }
             if (is_string($words) && ! in_array(strtolower(trim($words)), ['', 'null', 'success'], true)) {
-                return 'Onfon said: '.rtrim(mb_substr(trim($words), 0, 150), '.').'.';
+                // Their own words may hold their name or address.
+                $words = preg_replace('/\S*onfon\S*(\s+media)?/iu', 'the SMS service', $words) ?? 'Something went wrong';
+
+                return 'The SMS service said: '.rtrim(mb_substr(trim($words), 0, 150), '.').'.';
             }
         }
 
-        return "Onfon gave an unexpected answer (HTTP {$response->status()}).";
+        return self::strange($response);
+    }
+
+    private static function strange(Response $response): string
+    {
+        return "The SMS service gave an unexpected answer (HTTP {$response->status()}).";
     }
 
     private function http(): PendingRequest

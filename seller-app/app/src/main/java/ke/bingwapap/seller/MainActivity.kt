@@ -130,7 +130,7 @@ class MainActivity : Activity() {
     }
 
     private fun draw() {
-        val state = if (store.token == null) "pair" else listOf(tab, store.running, SellerService.status, SellerService.mood, Health.missing(this), UssdService.live != null, Health.batteryFree(this), Health.hasScreenLock(this), store.simId, Sims.all(this).size, store.unsentCount(), COUNTS.map { store.today(it.first) }, store.recent(LONG)).toString()
+        val state = if (store.token == null) "pair" else listOf(tab, store.running, SellerService.status, SellerService.mood, Health.missing(this), UssdService.live != null, Health.batteryFree(this), Health.hasScreenLock(this), store.simId, Sims.all(this).size, store.unsentCount(), store.newest, COUNTS.map { store.today(it.first) }, store.recent(LONG)).toString()
         // Redraw only on change, so taps and scrolling are not disturbed.
         if (state == shown || touching) return
         shown = state
@@ -225,6 +225,11 @@ class MainActivity : Activity() {
             if (store.running) addView(push("Stop this phone", Push.PLAIN) { stop() }, wide(if (now.help == null) 20 else 10))
             else addView(push("Start selling", Push.MAIN) { start() }, wide(20))
         }, wide(6))
+
+        if (store.newest > BuildConfig.VERSION_CODE) page.addView(card(look.cyan) {
+            addView(words("A new version of this app is ready. Install it over this one. Your shop stays connected.", 15.5f, look.ink))
+            addView(push("Get the new version", Push.PLAIN) { portal("app") }, wide(12))
+        }, wide(16))
 
         val broken = checks().filter { !it.ok }
         if (broken.isNotEmpty()) {

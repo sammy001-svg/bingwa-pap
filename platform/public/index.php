@@ -11,6 +11,10 @@ if (PHP_SAPI !== 'cli-server' && in_array(strtok($_SERVER['REQUEST_URI'], '?'), 
     bingwa_rules(__DIR__, 'public');
 }
 
+// Most visits are selling phones that ask for work. Those with nothing to do get their answer before the site has to start.
+require __DIR__.'/../bootstrap/phones.php';
+bingwa_phones();
+
 // Determine if the application is in maintenance mode...
 if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {
     require $maintenance;

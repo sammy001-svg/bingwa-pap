@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** The Onfon Media account of the platform, and the optional one of each shop. */
+/** The SMS account of the platform, and the optional one of each shop. The pages never name the company behind it. */
 class SmsController extends Controller
 {
     public function __construct(private SmsSender $sms) {}
@@ -30,6 +30,8 @@ class SmsController extends Controller
             'today' => $this->today(null),
             'notices' => Setting::read('sms_agent_notices') === '1',
             'receiptsBy' => Setting::read('receipts_by'),
+            'limit' => SmsSender::limit(),
+            'used' => SmsSender::used(),
             'shops' => SmsAccount::count(),
             'logs' => SmsLog::whereNull('agent_id')->latest('id')->paginate(25),
         ]);
@@ -37,7 +39,8 @@ class SmsController extends Controller
 
     public function settings(Request $request)
     {
-        $data = $request->validate(['receipts_by' => ['required', 'in:phone,platform,none']]);
+        $data = $request->validate(['receipts_by' => ['required', 'in:phone,platform,none'], 'sms_daily_limit' => ['sometimes', 'required', 'integer', 'between:100,1000000']],
+            ['sms_daily_limit.*' => 'The most texts in a day is a number from 100 to 1,000,000.']);
         $data['sms_agent_notices'] = $request->boolean('sms_agent_notices') ? '1' : '0';
         foreach ($data as $name => $value) {
             Setting::updateOrCreate(['name' => $name], ['value' => $value]);
@@ -70,7 +73,7 @@ class SmsController extends Controller
         }
         AuditLog::record('sms.test');
 
-        return back()->with('status', 'Onfon accepted the message. Check that it arrives on '.Phone::display($phone).'.');
+        return back()->with('status', 'The message is on its way. Check that it arrives on '.Phone::display($phone).'.');
     }
 
     public function shop(Request $request)
@@ -125,7 +128,7 @@ class SmsController extends Controller
         $agent->sms()->delete();
         AuditLog::record('shop.sms_removed', $agent);
 
-        return back()->with('status', 'Your Onfon account is disconnected and its keys are deleted.');
+        return back()->with('status', 'Your SMS account is disconnected and its keys are deleted.');
     }
 
     private function agent(Request $request): Agent
@@ -135,7 +138,9 @@ class SmsController extends Controller
 
     private function number(Request $request, string $field): string
     {
-        return Phone::normalize(is_string($input = $request->input($field)) ? $input : null) ?? throw ValidationException::withMessages([$field => 'Enter a Kenyan mobile number, such as 0712 345 678.']);
+        $typed = is_string($request->input($field)) ? $request->input($field) : null;
+
+        return Phone::normalize($typed) ?? throw ValidationException::withMessages([$field => Phone::problem($typed)]);
     }
 
     /** @return Collection<string, int> how many texts were sent and failed today */

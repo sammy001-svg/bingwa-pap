@@ -4,11 +4,11 @@ $me = auth()->user();
 $shop = $me->role === Role::Agent ? $me->agent : null;
 $menu = $shop
     ? ['' => ['agent.dashboard' => ['Dashboard', 'home'], 'agent.orders' => ['Orders', 'orders'], 'agent.customers' => ['Customers', 'users']],
-       'Your shop' => ['agent.offers' => ['Prices', 'tag'], 'agent.poster' => ['Poster', 'image'], 'agent.phones' => ['Phones', 'phone'], 'agent.tokens' => ['Tokens', 'coin'], 'agent.mpesa' => ['M-Pesa', 'card'], 'agent.sms' => ['SMS', 'chat'], 'agent.settings' => ['Shop settings', 'shop']]]
+       'Your shop' => ['agent.offers' => ['Bundles', 'tag'], 'agent.poster' => ['Poster', 'image'], 'agent.phones' => ['Phones', 'phone'], 'agent.tokens' => ['Tokens', 'coin'], 'agent.mpesa' => ['M-Pesa', 'card'], 'agent.sms' => ['SMS', 'chat'], 'agent.settings' => ['Shop settings', 'shop']]]
     : ['' => ['admin.dashboard' => ['Overview', 'home'], 'admin.orders' => ['Orders', 'orders'], 'admin.agents' => ['Agents', 'users']]
         + ($me->role === Role::Support ? [] : ['admin.tokens' => ['Tokens', 'coin'], 'admin.finance' => ['Finance', 'money']])]
        + ($me->role === Role::Admin ? ['Settings' => ['admin.bundles' => ['Bundles', 'box'], 'admin.mpesa' => ['M-Pesa', 'card'], 'admin.sms' => ['SMS', 'chat'], 'admin.website' => ['Website', 'globe'], 'admin.cron' => ['Cron job', 'clock'], 'admin.audit' => ['Audit log', 'list']]] : []);
-$current = ['admin.agent' => 'admin.agents', 'admin.finance.receipt' => 'admin.finance', 'agent.tokens.receipt' => 'agent.tokens'][request()->route()->getName()] ?? request()->route()->getName();
+$current = ['admin.agent' => 'admin.agents', 'admin.finance.receipt' => 'admin.finance', 'agent.tokens.receipt' => 'agent.tokens', 'agent.bundle' => 'agent.offers', 'agent.bundle.edit' => 'agent.offers'][request()->route()->getName()] ?? request()->route()->getName();
 $quick = $shop ? ['agent.dashboard', 'agent.orders', 'agent.offers', 'agent.tokens'] : ['admin.dashboard', 'admin.orders', 'admin.agents', 'admin.tokens'];
 $items = array_merge(...array_values($menu));
 @endphp
@@ -18,6 +18,7 @@ $items = array_merge(...array_values($menu));
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>@yield('title') | Bingwa Pap</title>
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#07120D">
 <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800&display=swap">
@@ -28,7 +29,7 @@ $items = array_merge(...array_values($menu));
 <aside class="side" id="side">@include('partials.logo')
 <nav aria-label="Main">@foreach ($menu as $group => $links)@if ($group)<p>{{ $group }}</p>@endif @foreach ($links as $name => [$label, $icon])<a href="{{ route($name) }}" @if($current === $name) aria-current="page" @endif><x-icon :name="$icon"/>{{ $label }}@if ($badges[$name] ?? 0)<span class="badge">{{ $badges[$name] }}<span class="sr"> waiting</span></span>@endif</a>@endforeach @endforeach</nav>
 <div class="push"></div>
-@if ($shop)<div class="fuel"><span>Tokens left</span><b class="big">{{ number_format($shop->tokens) }}</b><a href="{{ route('agent.tokens') }}">Buy tokens</a></div>@endif</aside>
+@if ($shop)<div class="fuel">@if ($shop->onPlan())<span>Unlimited orders until</span><b class="big">{{ $shop->planEnds() }}</b><a href="{{ route('agent.tokens') }}">Buy more days</a>@else<span>Tokens left</span><b class="big">{{ number_format($shop->tokens) }}</b><a href="{{ route('agent.tokens') }}">Buy tokens</a>@endif</div>@endif</aside>
 <button class="shade" id="shade" aria-label="Close menu" hidden></button>
 <div class="shell"><header class="bar"><button class="icon" id="open" type="button" aria-label="Open menu" aria-controls="side" aria-expanded="false"><x-icon name="menu"/></button>
 <form class="find" method="get" action="{{ route($shop ? 'agent.orders' : 'admin.orders') }}" role="search"><x-icon name="search"/><input type="search" name="q" maxlength="60" aria-label="Search orders" placeholder="Search orders by code, name or phone"></form>

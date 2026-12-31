@@ -24,7 +24,7 @@ use Throwable;
 /** The installer. It keeps the answers in an encrypted session, and only the last step makes the site live. */
 class SetupController extends Controller
 {
-    public const STEPS = ['start' => 'Start', 'database' => 'Database', 'admin' => 'Your sign-in', 'sms' => 'Onfon SMS', 'confirm' => 'Confirm'];
+    public const STEPS = ['start' => 'Start', 'database' => 'Database', 'admin' => 'Your sign-in', 'sms' => 'SMS', 'confirm' => 'Confirm'];
 
     public function __construct(private SmsSender $sms, private OtpService $otp) {}
 
@@ -87,11 +87,11 @@ class SetupController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:80'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:40'],
             'password' => ['required', 'string', 'confirmed', Password::min(12)->max(72)],
         ], ['confirmed' => 'The two passwords are not the same. Type them again.']);
         if (! $phone = Phone::normalize($data['phone'])) {
-            return back()->withErrors(['phone' => 'Enter a Kenyan mobile number, such as 0712 345 678.'])->withInput($request->except('password', 'password_confirmation'));
+            return back()->withErrors(['phone' => Phone::problem($data['phone'])])->withInput($request->except('password', 'password_confirmation'));
         }
         // A new number has to be proved with a new code.
         if ($phone !== $request->session()->get('setup.admin.phone')) {
@@ -102,7 +102,7 @@ class SetupController extends Controller
         return redirect()->route('setup');
     }
 
-    /** Checks the Onfon account by sending the code that the next step asks for. */
+    /** Checks the SMS account by sending the code that the next step asks for. */
     public function sms(Request $request)
     {
         $account = SmsForm::read($request, $request->session()->get('setup.sms'));

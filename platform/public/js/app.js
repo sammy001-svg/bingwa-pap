@@ -8,6 +8,33 @@
   // The phone menu closes once a link in it is used.
   all('.top nav a', a => a.addEventListener('click', () => { const menu = document.querySelector('.burger'); if (menu) menu.open = false; }));
 
+  // Lets people see the password they typed. Two password boxes in one form show and hide together.
+  all('form:has([data-peek])', form => {
+    const inputs = [...form.querySelectorAll('[data-peek]')], buttons = inputs.map(input => {
+      const box = document.createElement('div'), button = document.createElement('button'), label = input.closest('label');
+      box.className = 'peek';
+      button.type = 'button';
+      // Once it is readable, a phone would treat it as normal words: capital letters, corrections, spell checks.
+      input.autocapitalize = 'none'; input.spellcheck = false; input.setAttribute('autocorrect', 'off');
+      label.replaceWith(box);
+      box.append(label, button);
+      return button;
+    });
+    const show = on => {
+      inputs.forEach(input => { const at = input.selectionStart; input.type = on ? 'text' : 'password'; if (input === document.activeElement) input.setSelectionRange(at, at); });
+      buttons.forEach(b => {
+        b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>${on ? '<path d="M4 4l16 16"/>' : ''}</svg>${on ? 'Hide' : 'Show'}`;
+        b.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+        b.onclick = () => show(!on);
+        // Keeps the keyboard of the phone open.
+        b.onmousedown = e => e.preventDefault();
+      });
+    };
+    show(false);
+    // Hidden again before it is sent, so the browser saves it as a password and not as a word it may suggest later.
+    form.addEventListener('submit', () => show(false));
+  });
+
   // Buying: the button says what it will cost, and never sends twice.
   if ($('buy')) {
     const form = $('buy'), total = form.querySelector('[data-total]'), show = () => { total.textContent = form.querySelector('[name=offer_id]:checked')?.dataset.pay ?? ''; };

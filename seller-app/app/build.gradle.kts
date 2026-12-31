@@ -10,8 +10,8 @@ android {
         applicationId = "ke.bingwapap.seller"
         minSdk = 24
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.0"
+        versionCode = 15
+        versionName = "1.1"
         // Filled in by MAKE-REAL-APP, so agents do not have to type the address.
         buildConfigField("String", "SERVER", "\"${System.getenv("PAP_SITE") ?: "https://"}\"")
     }

@@ -4,7 +4,7 @@ namespace App\Support;
 
 use Illuminate\Http\Request;
 
-/** The Onfon account form: the installer, the control room and a shop all use the same one. */
+/** The SMS account form: the installer, the control room and a shop all use the same one. */
 final class SmsForm
 {
     /** Never put back into the form or shown again. */
@@ -24,7 +24,7 @@ final class SmsForm
             'api_key' => [$kept ? 'nullable' : 'required', 'string', 'max:200'],
             'access_key' => ['nullable', 'string', 'max:200'],
             'sender' => ['required', 'string', 'max:11'],
-        ], ['api_key.required' => 'Enter the API key of this Onfon account.'], ['client_id' => 'client ID', 'sender' => 'sender ID']);
+        ], ['api_key.required' => 'Enter the API key of this SMS account.'], ['client_id' => 'client ID', 'sender' => 'sender ID']);
 
         return [
             'client_id' => $data['client_id'],

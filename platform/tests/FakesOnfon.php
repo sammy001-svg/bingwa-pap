@@ -5,6 +5,7 @@ namespace Tests;
 use Closure;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 /** Answers in the shapes that Onfon Media really gives. */
 trait FakesOnfon
@@ -18,6 +19,7 @@ trait FakesOnfon
     /** Onfon accepts everything, unless told otherwise. */
     protected function onfon(?Closure $send = null, ?Closure $balance = null): void
     {
+        Sleep::fake();
         Http::fake([
             'api.onfonmedia.co.ke/v1/sms/SendBulkSMS' => $send ?? fn () => self::accepted(),
             'api.onfonmedia.co.ke/v1/sms/Balance*' => $balance ?? fn () => self::credit('KSh1,234.5600'),

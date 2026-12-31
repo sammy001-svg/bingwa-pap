@@ -93,15 +93,18 @@ class OnfonTest extends TestCase
     {
         $this->connected();
         $answers = [
-            ['Onfon does not accept this client ID, API key or access key.', self::stranger()],
-            ['Onfon does not accept this client ID, API key or access key.', Http::response(['ErrorCode' => '007', 'ErrorDescription' => 'Invalid API credentials', 'Data' => null])],
-            ['The Onfon account has no credit left. Top it up.', self::refused('021', 'Insufficient credits')],
-            ['Onfon has not approved this sender ID for the account.', self::refused(15, 'Invalid SenderId')],
-            ['Onfon said: Gateway is closed for cleaning.', self::refused(99, 'Gateway is closed for cleaning.')],
-            ['Onfon gave an unexpected answer (HTTP 200).', Http::response('<html>')],
-            ['Onfon gave an unexpected answer (HTTP 503).', Http::response('', 503)],
-            ['Onfon gave an unexpected answer (HTTP 302).', Http::response('', 302, ['Location' => 'https://elsewhere.test'])],
-            ['Onfon could not be reached. Try again in a few minutes.', fn () => throw new ConnectionException('timed out')],
+            ['The SMS service does not accept this client ID, API key or access key.', self::stranger()],
+            ['The SMS service does not accept this client ID, API key or access key.', Http::response(['ErrorCode' => '007', 'ErrorDescription' => 'Invalid API credentials', 'Data' => null])],
+            ['The SMS account has no credit left. Top it up.', self::refused('021', 'Insufficient credits')],
+            ['The SMS service has not approved this sender ID for the account.', self::refused(15, 'Invalid SenderId')],
+            ['The SMS service does not accept this phone number.', self::refused('013', 'Invalid mobile numbers')],
+            ['The SMS service does not accept this phone number.', self::refused(98, 'Invalid Mobile Number.')],
+            ['The SMS service said: Gateway is closed for cleaning.', self::refused(99, 'Gateway is closed for cleaning.')],
+            ['The SMS service said: Ask the SMS service at the SMS service.', self::refused(99, 'Ask Onfon Media at support@onfonmedia.com.')],
+            ['The SMS service gave an unexpected answer (HTTP 200).', Http::response('<html>')],
+            ['The SMS service gave an unexpected answer (HTTP 503).', Http::response('', 503)],
+            ['The SMS service gave an unexpected answer (HTTP 302).', Http::response('', 302, ['Location' => 'https://elsewhere.test'])],
+            ['The SMS service could not be reached. Try again in a few minutes.', fn () => throw new ConnectionException('timed out')],
         ];
         $now = 0;
         $this->onfon(function () use (&$now, $answers) {
@@ -120,7 +123,7 @@ class OnfonTest extends TestCase
     {
         $this->connected(['daily_limit' => 2]);
         $this->onfon();
-        $this->assertSame(['Sent.', 'Sent.', 'The daily SMS limit was reached.', 'Sent.'], [$this->refusal('notice'), $this->refusal('receipt'), $this->refusal('notice'), $this->refusal('code')]);
+        $this->assertSame(['Sent.', 'Sent.', 'The daily SMS limit was reached. The admin can raise it under SMS.', 'Sent.'], [$this->refusal('notice'), $this->refusal('receipt'), $this->refusal('notice'), $this->refusal('code')]);
         $this->assertCount(3, $this->sentTexts());
     }
 
@@ -138,10 +141,10 @@ class OnfonTest extends TestCase
         Http::assertSent(fn ($r) => $r->url() === 'https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=secret-key&ClientId=client' && $r->hasHeader('AccessKey', 'secret-key'));
 
         $give = Http::response(['ErrorCode' => 401, 'ErrorDescription' => 'Authentication failure for username:client', 'Data' => [['PluginType' => 'SMS', 'Credits' => '']]], 401);
-        $this->assertSame(['credit' => null, 'problem' => 'Onfon does not accept this client ID, API key or access key.'], $account->balance());
+        $this->assertSame(['credit' => null, 'problem' => 'The SMS service does not accept this client ID, API key or access key.'], $account->balance());
         $give = fn () => throw new ConnectionException('cURL error 28 for https://api.onfonmedia.co.ke/v1/sms/Balance?ApiKey=secret-key');
-        $this->assertSame(['credit' => null, 'problem' => 'Onfon could not be reached.'], $account->balance());
-        $this->assertSame('Onfon Media is not set up yet.', (new Onfon([]))->balance()['problem']);
+        $this->assertSame(['credit' => null, 'problem' => 'The SMS service could not be reached.'], $account->balance());
+        $this->assertSame('SMS is not set up yet.', (new Onfon([]))->balance()['problem']);
     }
 
     public function test_our_account_is_saved_only_after_a_real_message_was_accepted(): void
@@ -158,7 +161,7 @@ class OnfonTest extends TestCase
         $this->actingAs(User::where('role', 'finance')->firstOrFail());
         $save()->assertForbidden();
         $this->actingAs(User::where('role', 'admin')->firstOrFail());
-        $this->get('/control/sms')->assertOk()->assertSee('Onfon Media is not connected yet');
+        $this->get('/control/sms')->assertOk()->assertSee('SMS is not connected yet');
         foreach (['client_id', 'api_key', 'access_key'] as $name) {
             $save([$name => "a\"\nAPP_KEY=x"])->assertSessionHasErrors();
             $save([$name => ['x']])->assertSessionHasErrors($name);
@@ -168,8 +171,8 @@ class OnfonTest extends TestCase
         $save(['test_phone' => '123'])->assertSessionHasErrors('test_phone')->assertSessionMissing('_old_input.api_key');
         $save(['test_phone' => ['x']])->assertSessionHasErrors('test_phone');
         Http::assertNothingSent();
-        $save()->assertSessionHasErrors(['api_key' => 'Onfon does not accept this client ID, API key or access key. Nothing was changed.'])->assertSessionMissing('_old_input.api_key')->assertSessionMissing('_old_input.access_key');
-        $save()->assertSessionHasErrors(['api_key' => 'Onfon has not approved this sender ID for the account. Nothing was changed.']);
+        $save()->assertSessionHasErrors(['api_key' => 'The SMS service does not accept this client ID, API key or access key. Nothing was changed.'])->assertSessionMissing('_old_input.api_key')->assertSessionMissing('_old_input.access_key');
+        $save()->assertSessionHasErrors(['api_key' => 'The SMS service has not approved this sender ID for the account. Nothing was changed.']);
         $this->assertSame("APP_NAME=x\n", file_get_contents($file));
         $this->assertNull(config('services.onfon.key'));
 
@@ -196,12 +199,12 @@ class OnfonTest extends TestCase
             return array_shift($answers)();
         });
         $run = fn () => $this->artisan('bingwa:sms-setup')->expectsQuestion('Client ID', 'cid_1')->expectsQuestion('API key (nothing shows while you type or paste)', 'live/key+1=')
-            ->expectsQuestion('Access key (leave empty if Onfon gave you none)', '')->expectsQuestion('Sender ID, exactly as approved', 'BingwaPap')->expectsQuestion('Your phone number, for a test message', '0712 345 678');
+            ->expectsQuestion('Access key (leave empty if you got none)', '')->expectsQuestion('Sender ID, exactly as approved', 'BingwaPap')->expectsQuestion('Your phone number, for a test message', '0712 345 678');
         $run()->expectsOutputToContain('does not accept this client ID')->assertFailed()->run();
         $this->assertStringNotContainsString('live/key', file_get_contents($file));
         $run()->expectsOutputToContain('0712 345 678')->assertSuccessful()->run();
         $this->assertSame('live/key+1=', Dotenv::parse(file_get_contents($file))['ONFON_SMS_API_KEY']);
-        $this->artisan('bingwa:check')->expectsOutputToContain('Onfon Media SMS is connected')->expectsOutputToContain('At least KES 100 of SMS credit left')->run();
+        $this->artisan('bingwa:check')->expectsOutputToContain('The SMS account is connected')->expectsOutputToContain('At least KES 100 of SMS credit left')->run();
     }
 
     public function test_low_credit_and_a_dead_account_are_shown_to_the_admin(): void
@@ -217,6 +220,31 @@ class OnfonTest extends TestCase
         $give = Http::response(['ErrorCode' => 401, 'ErrorDescription' => 'x', 'Data' => []], 401);
         $this->travel(2)->minutes();
         $this->get('/control/sms')->assertOk()->assertSee('We could not check your SMS account')->assertSee('Unknown');
+    }
+
+    public function test_a_refused_number_is_named_to_the_seller_and_shown_to_the_admin(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $this->actingAs($admin)->get('/control')->assertOk()->assertDontSee('could not be sent');
+        auth()->logout();
+
+        $this->connected();
+        $answer = self::refused('013', 'Invalid mobile numbers');
+        $this->onfon(function () use (&$answer) {
+            return $answer;
+        });
+        $form = ['type' => 'agent', 'name' => 'T', 'phone' => '+254 188 555 731', 'shop_name' => 'Duka', 'town' => 'Nairobi', 'password' => 'password-123', 'password_confirmation' => 'password-123'];
+        $this->from('/register')->followingRedirects()->post('/register', $form)->assertSee('We cannot send a code to 0188 555 731. Check every digit')->assertSee('value="0188 555 731"', false);
+
+        // A problem on our side is not blamed on the number.
+        $answer = self::refused('021', 'Insufficient credits');
+        $this->from('/register')->followingRedirects()->post('/register', ['phone' => '0712555731'] + $form)->assertSee('We could not send your code just now')->assertDontSee('Check every digit');
+
+        $this->actingAs($admin)->get('/control')->assertOk()->assertSee('2 sign-in codes could not be sent')->assertSee('0712 *** 731')->assertSee('has no credit left');
+        $this->actingAs(User::where('role', 'agent')->firstOrFail())->get('/agent')->assertDontSee('could not be sent');
+        $this->travel(25)->hours();
+        $this->actingAs($admin->fresh())->get('/control')->assertOk()->assertDontSee('could not be sent');
     }
 
     public function test_a_shop_sends_its_receipts_from_its_own_account(): void
@@ -248,7 +276,7 @@ class OnfonTest extends TestCase
         $this->assertSame([1, 4], [SmsLog::whereNull('agent_id')->count(), SmsLog::where('agent_id', $shop->id)->count()]);
 
         // The control room counts only what we pay for.
-        $this->actingAs(User::where('role', 'admin')->firstOrFail())->get('/control/sms')->assertSee('1 shop connected an Onfon account of its own')->assertViewHas('today', fn ($t) => $t->all() === ['sent' => 1]);
+        $this->actingAs(User::where('role', 'admin')->firstOrFail())->get('/control/sms')->assertSee('1 shop connected an SMS account of its own')->assertViewHas('today', fn ($t) => $t->all() === ['sent' => 1]);
     }
 
     public function test_codes_and_notices_to_the_agent_stay_on_our_account(): void
@@ -277,7 +305,7 @@ class OnfonTest extends TestCase
         });
         $shop = $this->shop();
         $this->actingAs($shop->user);
-        $this->post('/agent/sms', self::SHOP)->assertSessionHasErrors(['api_key' => 'The Onfon account has no credit left. Top it up. Nothing was changed.'])->assertSessionMissing('_old_input.api_key');
+        $this->post('/agent/sms', self::SHOP)->assertSessionHasErrors(['api_key' => 'The SMS account has no credit left. Top it up. Nothing was changed.'])->assertSessionMissing('_old_input.api_key');
         $this->assertSame(0, SmsAccount::count());
 
         $empty = false;
@@ -313,5 +341,19 @@ class OnfonTest extends TestCase
         $this->sell($shop, 'RECEIPT004');
         $this->assertSame('BingwaPap', array_last($this->sentTexts())['sender']);
         $this->get('/agent/sms')->assertOk()->assertSee('Not connected');
+    }
+
+    public function test_no_page_names_the_company_that_sends_our_texts(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->connected();
+        $this->onfon(fn () => self::refused(99, 'Onfon is closed'));
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $shop = Agent::where('shop_name', 'Amani Airtime')->firstOrFail();
+        $this->actingAs($admin)->from('/control/sms')->followingRedirects()->post('/control/sms/test', ['phone' => '0712345678'])->assertSee('The SMS service said: the SMS service is closed.')->assertDontSee('onfon', false);
+        $this->actingAs($shop->user)->from('/agent/sms')->followingRedirects()->post('/agent/sms', self::SHOP)->assertSee('Your own SMS account')->assertSee('ask our team');
+        foreach ([['/control/sms', $admin], ['/control/cron', $admin], ['/control/audit', $admin], ['/agent/sms', $shop->user], ['/', $admin], ['/guide', $admin]] as [$page, $who]) {
+            $this->assertStringNotContainsStringIgnoringCase('onfon', (string) $this->actingAs($who)->get($page)->assertOk()->getContent(), $page);
+        }
     }
 }

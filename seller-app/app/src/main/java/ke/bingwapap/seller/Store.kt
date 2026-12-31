@@ -23,6 +23,9 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "s
         get() = prefs.getString("current", null)?.let(::JSONObject)
         set(v) { check(prefs.edit().putString("current", v?.toString()).commit()) { "Could not save the order" } }
 
+    /** The version of the app that the website offers now. */
+    var newest get() = prefs.getInt("newest", 0); set(v) { prefs.edit().putInt("newest", v).apply() }
+
     var light get() = prefs.getBoolean("light", false); set(v) { prefs.edit().putBoolean("light", v).apply() }
 
     private fun put(key: String, value: String?) = prefs.edit().putString(key, value).apply()

@@ -29,13 +29,15 @@ class OtpService
             ]);
         }
 
-        // One connection asking for codes for many numbers is spending our SMS money. Generous, because phones share addresses.
-        $from = 'otp-from:'.request()->ip();
-        if (RateLimiter::tooManyAttempts($from, 40)) {
-            throw ValidationException::withMessages(['phone' => 'Too many codes requested from this connection. Try again in an hour.']);
+        // One connection asking for codes for many numbers is spending our SMS money. Generous, because a mobile network
+        // puts thousands of phones behind one address. Whoever signs in has already given the right password.
+        if ($purpose !== 'login') {
+            $from = 'otp-from:'.request()->ip();
+            if (RateLimiter::tooManyAttempts($from, 200)) {
+                throw ValidationException::withMessages(['phone' => 'Too many codes requested from this connection. Try again in an hour.']);
+            }
+            RateLimiter::hit($from, 3600);
         }
-
-        RateLimiter::hit($from, 3600);
         RateLimiter::hit($key, 900);
     }
 
@@ -56,8 +58,15 @@ class OtpService
         } else {
             try {
                 $this->sms->send($phone, $text);
+            } catch (NumberRefused) {
+                throw ValidationException::withMessages(['phone' => 'We cannot send a code to '.Phone::display($phone).'. Check every digit of the number and try again.']);
             } catch (SmsFailed $e) {
                 report($e);
+                if ($e instanceof SmsDelayed && $e->slow) {
+                    session()->flash('status', 'The SMS service is slow just now. Your code can take a few minutes. If nothing comes, start again.');
+
+                    return;
+                }
                 throw ValidationException::withMessages(['phone' => 'We could not send your code just now. Please try again in a few minutes.']);
             }
         }

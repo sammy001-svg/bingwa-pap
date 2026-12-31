@@ -11,13 +11,14 @@ use Illuminate\Support\Facades\Route;
 
 // Safaricom calls this. The address says "pay" because Daraja refuses addresses that contain its own brand names.
 Route::post('/pay/test', [MpesaController::class, 'thanks'])->middleware('throttle:60,1,paytest');
-Route::post('/pay/{purchase}/{key}', [TokenController::class, 'hear'])->whereNumber('purchase')->middleware('throttle:300,1,pay')->name('pay.hear');
+// All these messages come from the same few Safaricom addresses, so they are counted per payment or shop and never together.
+Route::post('/pay/{purchase}/{key}', [TokenController::class, 'hear'])->whereNumber('purchase')->middleware('throttle:safaricom')->name('pay.hear');
 
 // A customer who bought on a shop's page.
-Route::post('/buy/{checkout}/{key}', [ShopController::class, 'hear'])->whereNumber('checkout')->middleware('throttle:600,1,bought')->name('buy.hear');
+Route::post('/buy/{checkout}/{key}', [ShopController::class, 'hear'])->whereNumber('checkout')->middleware('throttle:safaricom')->name('buy.hear');
 
 // Customer payments to an agent's Paybill, straight from Safaricom.
-Route::controller(DirectPaymentController::class)->middleware('throttle:600,1,paid')->group(function () {
+Route::controller(DirectPaymentController::class)->middleware('throttle:safaricom')->group(function () {
     Route::post('/paid/{agent}/{key}', 'hear')->whereNumber('agent')->name('paid.hear');
     Route::post('/paid/{agent}/{key}/check', 'check')->whereNumber('agent');
 });
@@ -25,7 +26,7 @@ Route::controller(DirectPaymentController::class)->middleware('throttle:600,1,pa
 // For hosts whose cron jobs can only open a web address.
 Route::get('/cron/{key}', [CronController::class, 'run'])->where('key', '[a-f0-9]{40}')->middleware('throttle:6,1,cron')->name('cron.run');
 
-Route::post('/device/pair', [DeviceController::class, 'pair'])->middleware('throttle:10,1,pair');
+Route::post('/device/pair', [DeviceController::class, 'pair'])->middleware('throttle:60,1,pair');
 
 Route::middleware([AuthenticateDevice::class])->prefix('device')->group(function () {
     Route::post('/messages', [DeviceController::class, 'message']);

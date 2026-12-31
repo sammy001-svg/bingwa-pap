@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * Agents paying for tokens with an M-Pesa prompt. Tokens are added only after M-Pesa itself, asked by us,
+ * Agents paying for tokens or a plan with an M-Pesa prompt. They are added only after M-Pesa itself, asked by us,
  * says the payment went through. What arrives at the callback address is a hint, never proof.
  */
 class TokenCheckout
@@ -40,7 +40,7 @@ class TokenCheckout
                 return 'That number has had too many prompts. Try again in 30 minutes, or pay by hand.';
             }
 
-            $purchase = TokenPurchase::create(['agent_id' => $agent->id, 'tokens' => $package->tokens, 'price_cents' => $package->price_cents, 'method' => 'prompt', 'phone' => $phone]);
+            $purchase = TokenPurchase::create(['agent_id' => $agent->id, 'tokens' => $package->tokens, 'days' => $package->days, 'price_cents' => $package->price_cents, 'method' => 'prompt', 'phone' => $phone]);
             $answer = $this->mpesa->practice()
                 ? ['state' => 'sent', 'id' => "PRACTICE-$purchase->id"]
                 : $this->mpesa->push($phone, intdiv($package->price_cents, 100), "PAP$agent->id", $this->callbackUrl($purchase));

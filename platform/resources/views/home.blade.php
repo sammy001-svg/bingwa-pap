@@ -1,8 +1,25 @@
 @extends('layouts.app')
-@section('title', 'Sell Bingwa bundles automatically')
-@section('about', 'Customers pay your Till or Paybill and Bingwa Pap sends the exact data, minutes or SMS bundle from your own Bingwa Sokoni line, day and night.')
 @section('body', 'site')
-@php($chat = \App\Support\Contact::whatsapp('Hi, I want to sell with Bingwa Pap'))
+@php
+use App\Support\{Contact, Seo};
+$chat = Contact::whatsapp('Hi, I want to sell with Bingwa Pap');
+$questions = [
+    ["Do I need to be a Bingwa Sokoni agent?", "Yes. Your own Safaricom line must be able to sell Bingwa bundles through *180#. The app works through that menu for you."],
+    ["Does it work with Send Money or Pochi la Biashara?", "No. Use a Till or Paybill. M-Pesa hides part of the payer's number in Send Money and Pochi messages, so nobody can tell who should get the bundle."],
+    ["What if a bundle is not available?", "The order is marked failed and shows what Safaricom said, so you can send it again or return the money. We never send a different bundle."],
+    ["How do I pay for Bingwa Pap?", "With tokens. Each delivered order uses $each ".Str::plural('token', $each).", and failed orders are free. You buy tokens in your portal with an M-Pesa prompt.".($plans ? ' If you sell a lot, buy an unlimited plan instead: for its days, orders use no tokens.' : '').($gift ? ' Every approved shop starts with '.number_format($gift).' free '.Str::plural('token', $gift).'.' : '')],
+    ["Who receives my customers' money?", "You do. Customers pay your own Till or Paybill, and the money never passes through us."],
+    ["Can a customer buy for another person?", "Yes, with a Paybill. They type that person's phone number as the account number. With a Till, the bundle goes to the number that paid."],
+    ["What if I change phones?", "Your prices, orders and tokens are kept in your portal, not on the phone. Install the app on the new phone, pair it with a new code and remove the old one."],
+    ["What if the phone switches off in the middle of a sale?", "The order is marked \"Check first\", so the same customer is not served twice."],
+    ["What if a customer reverses the payment?", "If the bundle has not been sent, the order is cancelled."],
+];
+$seo = Seo::home() + ['data' => ['@graph' => [
+    Seo::us(),
+    ['@type' => 'WebSite', '@id' => Seo::link('/#site'), 'name' => 'Bingwa Pap', 'url' => Seo::link('/'), 'publisher' => ['@id' => Seo::link('/#us')]],
+    ['@type' => 'FAQPage', '@id' => Seo::link('/#faq'), 'mainEntity' => array_map(fn ($one) => ['@type' => 'Question', 'name' => $one[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $one[1]]], $questions)],
+]]];
+@endphp
 @section('content')
 <div class="band hero"><svg class="art" viewBox="0 0 600 600" fill="none" aria-hidden="true"><circle cx="330" cy="300" r="235" stroke="#0A7340" stroke-width="66"/><path d="M330 65a235 235 0 1 1-203 353" stroke="#FF5A3C" stroke-width="66" stroke-linecap="round"/><circle cx="330" cy="300" r="150" stroke="#0A7340" stroke-width="44"/><path d="M330 150a150 150 0 0 1 130 225" stroke="#FFB800" stroke-width="44" stroke-linecap="round"/></svg>
 <div class="in"><div class="st"><p class="tag">For Bingwa Sokoni agents</p><h1>Your Paybill sells bundles while you rest</h1><p class="lead">Customers pay your Till or Paybill. Your phone reads the payment, dials *180# and sends the exact data, minutes or SMS, even while you sleep.</p>
@@ -40,7 +57,7 @@
 <div><x-icon name="shield"/><h3>Safe by design</h3><p>Reversed payments are caught, nobody is served twice, and a lost phone can be removed at once.</p></div></div></div></section>
 
 <section class="band dark many"><div class="in tk"><div class="st"><h2>One Paybill, many selling phones</h2><p class="lead">Pair a phone for each Bingwa Sokoni line you have. Every order goes to one free phone, so the same order is never sent twice.</p>
-<ul class="ticks tall"><li><x-icon name="check"/>Add or remove a phone at any time</li><li><x-icon name="check"/>{{ $each }} {{ Str::plural('token', $each) }} for each delivered order, whichever phone sends it</li><li><x-icon name="check"/>Failed orders use no tokens</li></ul></div>
+<ul class="ticks tall"><li><x-icon name="check"/>Add or remove a phone at any time</li><li><x-icon name="check"/>{{ $each }} {{ Str::plural('token', $each) }} for each delivered order, whichever phone sends it</li><li><x-icon name="check"/>Failed orders use no tokens</li>@if ($plans)<li><x-icon name="check"/>Selling a lot? An unlimited plan covers every order for its days</li>@endif</ul></div>
 <div><h3>How payments reach your shop</h3><dl class="ways"><div><dt>M-Pesa message</dt><dd>Your paired phone reads it</dd></div><div><dt>Straight from Safaricom</dt><dd>Even if the message is late</dd></div><div><dt>M-Pesa prompt</dt><dd>Customer pays on your page</dd></div><div><dt>Internet is off</dt><dd>Saved on the phone, sent later</dd></div></dl></div></div></section>
 
 <section class="band hero get" id="download"><svg class="art" viewBox="0 0 600 600" fill="none" aria-hidden="true"><circle cx="330" cy="300" r="235" stroke="#0A7340" stroke-width="66"/><circle cx="330" cy="300" r="120" stroke="#0A7340" stroke-width="44"/></svg>
@@ -51,13 +68,6 @@
 <div class="row"><a class="btn alt" href="{{ route('guide') }}"><x-icon name="save"/>How it works guide (PDF)</a><a class="btn ghost" href="{{ route('app') }}">See every install step</a></div></div></section>
 
 <section class="band" id="faq"><div class="in tk ask"><div class="st"><h2>Good to know</h2>@if ($chat)<p>Did not find your answer?</p><p><a class="btn" href="{{ $chat }}" target="_blank" rel="noopener"><x-icon name="whatsapp"/>Ask us on WhatsApp</a></p>@endif</div><div>
-<details open><summary>Do I need to be a Bingwa Sokoni agent?</summary><p>Yes. Your own Safaricom line must be able to sell Bingwa bundles through *180#. The app works through that menu for you.</p></details>
-<details><summary>Does it work with Send Money or Pochi la Biashara?</summary><p>No. Use a Till or Paybill. M-Pesa hides part of the payer's number in Send Money and Pochi messages, so nobody can tell who should get the bundle.</p></details>
-<details><summary>What if a bundle is not available?</summary><p>The order is marked failed and shows what Safaricom said, so you can send it again or return the money. We never send a different bundle.</p></details>
-<details><summary>How do I pay for Bingwa Pap?</summary><p>With tokens. Each delivered order uses {{ $each }} {{ Str::plural('token', $each) }}, and failed orders are free. You buy tokens in your portal with an M-Pesa prompt.@if ($gift) Every approved shop starts with {{ number_format($gift) }} free {{ Str::plural('token', $gift) }}.@endif</p></details>
-<details><summary>Who receives my customers' money?</summary><p>You do. Customers pay your own Till or Paybill, and the money never passes through us.</p></details>
-<details><summary>Can a customer buy for another person?</summary><p>Yes, with a Paybill. They type that person's phone number as the account number. With a Till, the bundle goes to the number that paid.</p></details>
-<details><summary>What if I change phones?</summary><p>Your prices, orders and tokens are kept in your portal, not on the phone. Install the app on the new phone, pair it with a new code and remove the old one.</p></details>
-<details><summary>What if the phone switches off in the middle of a sale?</summary><p>The order is marked "Check first", so the same customer is not served twice.</p></details>
-<details><summary>What if a customer reverses the payment?</summary><p>If the bundle has not been sent, the order is cancelled.</p></details></div></div></section>
+@foreach ($questions as [$question, $answer])<details @if ($loop->first) open @endif><summary>{{ $question }}</summary><p>{{ $answer }}</p></details>
+@endforeach</div></div></section>
 @endsection

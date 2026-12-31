@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Unguarded]
 class Setting extends Model
 {
-    public const DEFAULTS = ['welcome_tokens' => '20', 'company_pay_type' => 'paybill', 'company_pay_number' => null, 'sms_agent_notices' => '1', 'receipts_by' => 'platform',
-        'tokens_per_order' => '1', 'token_price_cents' => null, 'token_target' => '0', 'token_auto' => '0', 'support_whatsapp' => null, 'support_phone' => null];
+    public const DEFAULTS = ['welcome_tokens' => '20', 'company_pay_type' => 'paybill', 'company_pay_number' => null, 'sms_agent_notices' => '1', 'receipts_by' => 'platform', 'sms_daily_limit' => null,
+        'tokens_per_order' => '1', 'token_price_cents' => null, 'token_target' => '0', 'token_auto' => '0', 'support_whatsapp' => null, 'support_phone' => null,
+        'seo_title' => null, 'seo_about' => null, 'google_code' => null, 'bing_code' => null];
 
     protected $primaryKey = 'name';
 
@@ -21,6 +22,16 @@ class Setting extends Model
 
     public static function read(string $name): ?string
     {
-        return self::find($name)?->value ?? self::DEFAULTS[$name];
+        // One question for all of them. A page needs about ten.
+        $all = app()->bound(self::class.'.all') ? app(self::class.'.all') : tap(self::pluck('value', 'name')->all(), fn ($all) => app()->instance(self::class.'.all', $all));
+
+        return $all[$name] ?? self::DEFAULTS[$name];
+    }
+
+    protected static function booted(): void
+    {
+        $forget = fn () => app()->forgetInstance(self::class.'.all');
+        static::saved($forget);
+        static::deleted($forget);
     }
 }

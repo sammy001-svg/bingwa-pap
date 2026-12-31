@@ -45,6 +45,7 @@ class DeviceController extends Controller
         return response()->json(['outcome' => $result['outcome'], 'status' => $result['order']?->status->value]);
     }
 
+    /** Most of these questions never come this far; see bootstrap/phones.php, which must say the same as this. */
     public function next(Request $request)
     {
         $device = $request->attributes->get('device');
@@ -52,6 +53,8 @@ class DeviceController extends Controller
         $order = $this->orders->claim($device);
 
         $agent = $device->agent->fresh();
+        require_once base_path('bootstrap/phones.php');
+        $facts = $order ? null : bingwa_phone_facts(DB::connection()->getPdo(), (string) $request->bearerToken(), now()->timestamp);
 
         return response()->json([
             'selling' => $agent->canSell(),
@@ -66,6 +69,9 @@ class DeviceController extends Controller
                 'ussd_code' => $order->bundle->ussd_code,
                 'menu_steps' => $order->bundle->menu_steps,
             ] : null,
+            // Seconds until the phone should ask again. The first version of the app has its own rhythm and ignores this.
+            'wait' => $facts ? bingwa_phone_wait($facts, now()->timestamp, bingwa_phones_online()) : null,
+            'app' => bingwa_phone_app(),
         ]);
     }
 
@@ -95,7 +101,7 @@ class DeviceController extends Controller
             'to' => $payer ?? $done->recipient,
             'text' => "$hello {$done->bundle->title()} has been sent to 0".substr($done->recipient, 3).'. Paid '.Money::kes($done->payment->amount_cents).($done->payment->code() ? ", M-Pesa {$done->payment->receipt}" : '').". Thank you, {$done->agent->shop_name}.",
         ] : null;
-        // A shop that connected its own Onfon account pays for its receipts, so our setting does not count for it.
+        // A shop that connected its own SMS account pays for its receipts, so our setting does not count for it.
         $own = $receipt && $done->agent->sms?->keys() ? $done->agent->sms : null;
         $by = $own ? 'shop' : Setting::read('receipts_by');
         if ($receipt && $by !== 'phone') {

@@ -10,15 +10,15 @@ class SmsSetup extends Command
 {
     protected $signature = 'bingwa:sms-setup';
 
-    protected $description = 'Connect Onfon Media SMS: asks for the keys, sends a test message, then saves them in .env';
+    protected $description = 'Connect the SMS account: asks for the keys, sends a test message, then saves them in .env';
 
     public function handle(SmsSender $sms): int
     {
-        $this->line('Onfon Media gives you all of these for your SMS account.');
+        $this->line('Your SMS company gives you all of these for your account.');
         $account = [
             'client_id' => trim((string) $this->ask('Client ID')),
             'key' => trim((string) $this->secret('API key (nothing shows while you type or paste)')),
-            'access_key' => trim((string) $this->secret('Access key (leave empty if Onfon gave you none)')),
+            'access_key' => trim((string) $this->secret('Access key (leave empty if you got none)')),
             'sender' => trim((string) $this->ask('Sender ID, exactly as approved')),
         ];
         $phone = Phone::normalize($this->ask('Your phone number, for a test message'));
