@@ -69,7 +69,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
-    Route::view('/account', 'account')->middleware('role:customer')->name('account');
+    Route::get('/account', [RegisterController::class, 'shop'])->name('account');
+    Route::post('/account', [RegisterController::class, 'openShop']);
     Route::prefix('agent')->name('agent.')->middleware('role:agent')->controller(AgentController::class)->group(function () {
         Route::get('/', 'dashboard')->name('dashboard');
         Route::post('/selling', 'selling')->name('selling');

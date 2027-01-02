@@ -234,7 +234,7 @@ class OnfonTest extends TestCase
         $this->onfon(function () use (&$answer) {
             return $answer;
         });
-        $form = ['type' => 'agent', 'name' => 'T', 'phone' => '+254 188 555 731', 'shop_name' => 'Duka', 'town' => 'Nairobi', 'password' => 'password-123', 'password_confirmation' => 'password-123'];
+        $form = ['name' => 'T', 'phone' => '+254 188 555 731', 'shop_name' => 'Duka', 'town' => 'Nairobi', 'password' => 'password-123', 'password_confirmation' => 'password-123'];
         $this->from('/register')->followingRedirects()->post('/register', $form)->assertSee('We cannot send a code to 0188 555 731. Check every digit')->assertSee('value="0188 555 731"', false);
 
         // A problem on our side is not blamed on the number.

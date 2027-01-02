@@ -3,8 +3,6 @@
   const ring = (p, c) => `<svg class="ring" viewBox="0 0 100 100" fill="none" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke="#DCEBE2" stroke-width="13"/><circle class="f" cx="50" cy="50" r="42" stroke="${c}" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="${100 - p}" transform="rotate(-90 50 50)"/></svg>`;
   all('[data-ring]', e => { const [p, c] = e.dataset.ring.split(','); e.innerHTML = ring(+p, c); });
 
-  if ($('type')) { const t = () => { $('shop').hidden = $('type').value !== 'agent'; }; $('type').onchange = t; t(); }
-
   // The phone menu closes once a link in it is used.
   all('.top nav a', a => a.addEventListener('click', () => { const menu = document.querySelector('.burger'); if (menu) menu.open = false; }));
 

@@ -30,9 +30,9 @@ $sections = ['how' => 'How it works', 'features' => 'Features', 'faq' => 'Questi
 @if ($ours)@foreach ($sections as $id => $label)<a href="{{ route('home') }}#{{ $id }}">{{ $label }}</a>@endforeach @endif
 
 @guest
-<a href="{{ route('register', ['type' => 'agent']) }}">Become an agent</a><a href="{{ route('login') }}">Agent login</a>
+<a href="{{ route('register') }}">Become an agent</a><a href="{{ route('login') }}">Agent login</a>
 @else
-<a href="{{ route(auth()->user()->role->homeRoute()) }}">{{ auth()->user()->role === \App\Enums\Role::Agent ? 'My shop' : (auth()->user()->role->isStaff() ? 'Control room' : 'My account') }}</a>
+<a href="{{ route(auth()->user()->role->homeRoute()) }}">{{ auth()->user()->role === \App\Enums\Role::Agent ? 'My shop' : (auth()->user()->role->isStaff() ? 'Control room' : 'Open my shop') }}</a>
 <form method="post" action="{{ route('logout') }}">@csrf<button>Sign out</button></form>
 @endguest
 </nav>
@@ -41,7 +41,7 @@ $sections = ['how' => 'How it works', 'features' => 'Features', 'faq' => 'Questi
 <main id="main">@yield('content')</main>
 <footer class="band dark"><div class="in">@if ($ours)<div class="feet"><div class="st">@include('partials.logo')<p class="s">Sells your Bingwa Sokoni bundles by itself, day and night.</p></div>
 <div><h2>Website</h2>@foreach ($sections as $id => $label)<a href="{{ route('home') }}#{{ $id }}">{{ $label }}</a>@endforeach<a href="{{ route('home') }}#download">Download</a></div>
-<div><h2>Agents</h2><a href="{{ route('login') }}">Agent login</a><a href="{{ route('register', ['type' => 'agent']) }}">Become an agent</a><a href="{{ route('app') }}">Get the agent app</a><a href="{{ route('guide') }}">Guide (PDF)</a></div>
+<div><h2>Agents</h2><a href="{{ route('login') }}">Agent login</a><a href="{{ route('register') }}">Become an agent</a><a href="{{ route('app') }}">Get the agent app</a><a href="{{ route('guide') }}">Guide (PDF)</a></div>
 @if ($call || $whatsapp)<div><h2>Talk to us</h2>@if ($call)<a href="tel:+{{ $call }}">Call {{ \App\Support\Phone::display($call) }}</a>@endif @if ($whatsapp)<a href="{{ $whatsapp }}" target="_blank" rel="noopener">Chat on WhatsApp</a>@endif</div>@endif</div>@endif
 
 <p class="s">Independent service. Not made by or affiliated with Safaricom. M-Pesa and Bingwa Sokoni are Safaricom names.</p></div></footer>

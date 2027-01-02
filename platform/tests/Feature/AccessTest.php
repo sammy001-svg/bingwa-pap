@@ -51,7 +51,14 @@ class AccessTest extends TestCase
         }
         foreach ($allowed as $role => $open) {
             foreach ($urls as $url) {
-                $this->as(Role::from($role))->get($url)->assertStatus(in_array($url, $open) ? 200 : 403);
+                $page = $this->as(Role::from($role))->get($url);
+                match (true) {
+                    in_array($url, $open) => $page->assertOk(),
+                    // An account without a shop is asked to open one, and an account that needs none goes to its own first page.
+                    $role === 'customer' && str_starts_with($url, '/agent') => $page->assertRedirect('/account'),
+                    $url === '/account' => $page->assertRedirect($open[0]),
+                    default => $page->assertForbidden(),
+                };
             }
         }
     }

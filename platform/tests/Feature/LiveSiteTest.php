@@ -90,7 +90,7 @@ class LiveSiteTest extends TestCase
     public function test_live_site_never_shows_codes_and_explains_a_failed_sms(): void
     {
         $this->live();
-        $form = ['_token' => 't', 'type' => 'customer', 'name' => 'T', 'phone' => '0712345678', 'password' => 'password-123', 'password_confirmation' => 'password-123'];
+        $form = ['_token' => 't', 'name' => 'T', 'shop_name' => 'Duka', 'town' => 'Thika', 'phone' => '0712345678', 'password' => 'password-123', 'password_confirmation' => 'password-123'];
         $this->post('/register', $form)->assertSessionHasErrors(['phone' => 'We could not send your code just now. Please try again in a few minutes.'])->assertSessionMissing('dev_code');
 
         $this->connected();

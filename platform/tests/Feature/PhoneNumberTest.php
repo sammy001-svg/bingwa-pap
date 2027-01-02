@@ -40,7 +40,7 @@ class PhoneNumberTest extends TestCase
     {
         $this->connected();
         $this->onfon();
-        $this->post('/register', ['type' => 'customer', 'name' => 'Asha', 'phone' => $typed, 'password' => 'safe-pass-1', 'password_confirmation' => 'safe-pass-1'])->assertSessionHasNoErrors()->assertRedirect('/register/code');
+        $this->post('/register', ['name' => 'Asha', 'shop_name' => 'Duka', 'town' => 'Thika', 'phone' => $typed, 'password' => 'safe-pass-1', 'password_confirmation' => 'safe-pass-1'])->assertSessionHasNoErrors()->assertRedirect('/register/code');
         $this->assertSame(['254712345678'], array_column($this->sentTexts(), 'to'));
         $this->assertSame('sent', SmsLog::sole()->status);
     }
@@ -64,7 +64,7 @@ class PhoneNumberTest extends TestCase
             '0712345678 / 0722345678' => 'Enter a Kenyan mobile number, such as 0712 345 678 or +254 712 345 678.',
         ] as $typed => $why) {
             $this->assertNull(Phone::normalize((string) $typed));
-            foreach (['/register' => ['type' => 'customer', 'name' => 'Asha', 'password' => 'safe-pass-1', 'password_confirmation' => 'safe-pass-1'], '/forgot-password' => [], '/login' => ['password' => 'x']] as $page => $rest) {
+            foreach (['/register' => ['name' => 'Asha', 'shop_name' => 'Duka', 'town' => 'Thika', 'password' => 'safe-pass-1', 'password_confirmation' => 'safe-pass-1'], '/forgot-password' => [], '/login' => ['password' => 'x']] as $page => $rest) {
                 $this->post($page, ['phone' => $typed] + $rest)->assertSessionHasErrors(['phone' => $why])->assertSessionHasInput('phone', (string) $typed);
             }
         }

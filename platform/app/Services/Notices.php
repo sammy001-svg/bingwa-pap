@@ -19,7 +19,7 @@ class Notices
     public function agentStatus(Agent $agent): void
     {
         $this->toAgent($agent, match ($agent->status) {
-            AgentStatus::Approved => "Bingwa Pap: $agent->shop_name is approved. Sign in to set your prices and pair your selling phone.",
+            AgentStatus::Approved => "Bingwa Pap: $agent->shop_name is approved. ".($agent->setupLeft() ? 'Sign in to finish setting up your shop.' : 'Sign in and switch on selling.'),
             AgentStatus::Rejected => "Bingwa Pap: we could not approve $agent->shop_name. Contact our team for help.",
             AgentStatus::Suspended => "Bingwa Pap: $agent->shop_name is suspended and cannot sell. Contact our team for help.",
             AgentStatus::Pending => null,

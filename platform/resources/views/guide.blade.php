@@ -38,7 +38,7 @@ h1{font-size:31pt}h2{font-size:18pt;margin:20pt 0 8pt}h3{font-size:12.5pt;margin
 <p class="mint">We never send a different bundle. When the network is busy, the phone waits and tries again. If a bundle cannot be bought, the order shows you the reason.</p>
 <h2>Start selling in 4 steps</h2>
 <table class="steps">
-<tr><td style="width:44pt"><span class="n">1</span></td><td><h3>Create your shop</h3><p>At {{ $site }}, choose Become an agent. Enter your shop name, number and Till or Paybill. We check each new shop.</p></td></tr>
+<tr><td style="width:44pt"><span class="n">1</span></td><td><h3>Create your shop</h3><p>At {{ $site }}, choose Become an agent. Enter your name, number and shop name. Sign in at once and set it up while we check your shop.</p></td></tr>
 <tr><td><span class="n">2</span></td><td><h3>Get the app and pair it</h3><p>Install Pap Seller on the phone with your Bingwa Sokoni line. In the portal, open Phones for a pairing code.</p></td></tr>
 <tr><td><span class="n">3</span></td><td><h3>Add your offers</h3><p>In the portal, open Bundles. Set your price for the data, minutes and SMS bundles you sell, or add your own.</p></td></tr>
 <tr><td style="border:0"><span class="n">4</span></td><td style="border:0"><h3>Switch on selling</h3><p>Allow what the app asks for, tap Start selling, and switch selling on in the portal. Sell one small bundle to yourself first.</p></td></tr></table>

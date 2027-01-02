@@ -19,7 +19,7 @@ class SeoTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PUBLIC = ['/', '/app', '/login', '/register?type=agent'];
+    private const PUBLIC = ['/', '/app', '/login', '/register'];
 
     private Agent $shop;
 
@@ -78,15 +78,15 @@ class SeoTest extends TestCase
         foreach (['https://www.bingwapap.co.ke/?utm_source=x', 'http://other.test/'] as $url) {
             $this->assertSame('https://bingwapap.co.ke/', $this->tags($url)['canonical']);
         }
+        // The address of this page until January 2027. Google and shared links still use it.
+        $this->assertSame('https://bingwapap.co.ke/register', $this->tags('/register?type=agent')['canonical']);
         $this->assertSame('https://bingwapap.co.ke'.$this->shop->posterUrl(false), $this->tags("/shop/{$this->shop->id}/an-old-name?bundle=1")['canonical']);
     }
 
     public function test_private_pages_stay_out_of_google(): void
     {
-        foreach (['/password', '/register'] as $url) {
-            $head = $this->tags($url);
-            $this->assertSame(['noindex', ''], [$head['robots'], $head['canonical']], $url);
-        }
+        $head = $this->tags('/password');
+        $this->assertSame(['noindex', ''], [$head['robots'], $head['canonical']]);
         $this->actingAs($this->shop->user);
         $this->assertSame('noindex', $this->tags('/agent')['robots']);
         $this->actingAs(User::where('role', 'admin')->firstOrFail());

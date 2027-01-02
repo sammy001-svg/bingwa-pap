@@ -127,7 +127,7 @@ class WebsiteController extends Controller
         return [
             ['/', null],
             [route('app', absolute: false), null],
-            [route('register', ['type' => 'agent'], false), null],
+            [route('register', absolute: false), null],
             [route('login', absolute: false), null],
             [route('guide', absolute: false), null],
             ...$shops->map(fn (Agent $shop) => [$shop->posterUrl(false), Carbon::parse($shop->offers_max_created_at)->timezone('Africa/Nairobi')])->all(),

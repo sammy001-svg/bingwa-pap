@@ -109,7 +109,10 @@ class AgentController extends Controller
     {
         $on = $request->validate(['on' => ['required', 'boolean']])['on'];
         $agent = $this->shop($request);
-        if ($on && ($agent->status !== AgentStatus::Approved || $agent->setupLeft())) {
+        if ($on && $agent->status !== AgentStatus::Approved) {
+            return back()->withErrors(['on' => 'You can switch on selling once our team has approved your shop.']);
+        }
+        if ($on && $agent->setupLeft()) {
             return back()->withErrors(['on' => 'Finish setting up your shop first.']);
         }
         $agent->forceFill(['selling_on' => $on])->save();

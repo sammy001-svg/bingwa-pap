@@ -4,6 +4,7 @@ namespace App\Enums;
 
 enum Role: string
 {
+    /** An account without a shop, from when people could sign up as a customer. Nobody gets this role any more. */
     case Customer = 'customer';
     case Agent = 'agent';
     case Support = 'support';
